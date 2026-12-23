@@ -1,7 +1,7 @@
 # The same file runs on a laptop and on the server. On the server add: --profile public (HTTPS).
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     environment:
       POSTGRES_DB: support
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
 
   payments:            # the client's mock provider, unmodified; it keeps its records in memory
-    image: python:3.13-slim
+    image: python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
     command: python /mock_payments.py
     volumes: ["./data/mock_payments.py:/mock_payments.py:ro"]
     restart: unless-stopped
@@ -41,7 +41,7 @@ services:
 
   proxy:
     profiles: [public]
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:8000
     ports: ["80:80", "443:443"]
     volumes: [caddy:/data]
