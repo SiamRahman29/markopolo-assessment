@@ -208,7 +208,7 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
     age = ctx.sent_at - ordered if ordered else None
 
     def in_window(limit: timedelta) -> str | None:
-        if age is not None and age < limit:
+        if age is not None and timedelta(0) <= age < limit:      # sent before the order was placed: a wrong clock
             return None
         placed = f"ordered {order['order_date']}" if ordered else "order date unknown"
         return f"check the delivery date: {placed}, window is {limit} from delivery"

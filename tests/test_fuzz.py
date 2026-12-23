@@ -90,7 +90,7 @@ def check(u, text, history, policy, orders, superseded, degraded, already, hours
         if d.refund["auto"]:
             assert o["total_bdt"] + already <= 2000 and o["status"] == "delivered" and o["payment"] != "COD"
             assert not degraded and not superseded and not d.refund["photo_required"]
-            assert o["order_date"] is not None
+            assert o["order_date"] is not None and o["order_date"] <= sent.date()
         else:
             assert d.status == "pending_approval" or d.action == "cancel"
     if d.status == "queued" and not (d.refund and d.refund["auto"]):
