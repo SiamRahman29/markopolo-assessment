@@ -6,6 +6,7 @@ import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
@@ -198,7 +199,10 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
         if policy.tenant not in who.tenants or policy.tenant not in TENANTS:
             raise HTTPException(403, "not your brand")
         async with db.staff(who.tenants) as c:
-            return {"tenant": policy.tenant, "version": await add_version(c, policy, f"staff:{who.name}")}
+            version = await add_version(c, policy, f"staff:{who.name}")
+        # Allowed, because earlier decisions keep the version they used, but the author should know.
+        backdated = policy.effective_from < datetime.now(UTC) - timedelta(minutes=5)
+        return {"tenant": policy.tenant, "version": version, "backdated": backdated}
 
     @app.get("/api/metrics")
     async def metrics(who: Who):

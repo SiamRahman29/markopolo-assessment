@@ -153,7 +153,7 @@ def test_policy_takes_effect_by_date_without_restart():
         body = {"tenant": "aurora", "effective_from": "2026-12-22T00:00:00+06:00", "body": "- Orders can be cancelled until packed.", "rules": rules}
         assert (await client.post("/api/policies", json=body, headers=auth("one"))).status_code == 403
         r = await client.post("/api/policies", json=body, headers=auth("all"))
-        assert r.json() == {"tenant": "aurora", "version": 3}
+        assert r.json() == {"tenant": "aurora", "version": 3, "backdated": r.json()["backdated"]}
         app.state.service.model.result = dict(language="en", intent="cancel", order_id="ORD-1006")
         got = []
         for seq, day in ((1, 21), (2, 23)):
