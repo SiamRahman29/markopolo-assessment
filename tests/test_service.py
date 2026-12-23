@@ -10,7 +10,7 @@ import pytest
 from app.cleaning import clean, parse_date
 from app.config import Settings
 from app.main import create_app
-from app.model import ModelUnavailable, Understanding
+from app.model import CerebrasModel, Chain, ModelUnavailable, Provider, Understanding
 from app.refunds import RefundWorker
 from app.text import normalize_phone, order_refs
 from evals.run import ensure_database
@@ -164,6 +164,87 @@ def test_policy_takes_effect_by_date_without_restart():
     run(t)
 
 
+def test_policy_upload_rejects_mistakes():
+    async def t(app, client):
+        text = {"en": "Return within 14 days.", "bn": "১৪ দিনের মধ্যে ফেরত দিন।", "banglish": "14 din er moddhe ferot din."}
+        good = {"tenant": "aurora", "effective_from": "2027-01-01T00:00:00+06:00", "body": "- Returns within 14 days of delivery.",
+                "rules": {"returns": {"window_days": 14}, "answers": {"returns": text}}}
+        def post(rules=None, **change):
+            return client.post("/api/policies", json={**good, "rules": {**good["rules"], **(rules or {})}, **change}, headers=auth("all"))
+        assert (await post()).status_code == 201
+        assert (await post(rules={"returns": {"window_days": 41}})).status_code == 422
+        assert (await post(rules={"answers": {"returns": {**text, "en": "Return within 41 days."}}})).status_code == 422
+        assert (await post(rules={"answers": {"returns": {**text, "bn": "ফেরত দিন।"}}})).status_code == 422
+        assert (await post(rules={"refund_everything": True})).status_code == 422
+    run(t)
+
+
+def test_poison_message_reaches_a_person(monkeypatch):
+    """A message that fails every time must not retry for ever or disappear."""
+    async def t(app, client):
+        svc = app.state.service
+        original = svc._understand
+        async def broken(e, attempt):
+            if attempt <= 5:
+                raise RuntimeError("poison")
+            return await original(e, attempt)
+        monkeypatch.setattr(svc, "_understand", broken)
+        assert (await client.post("/webhook", json=ev("where is my order", eid="p"))).status_code == 503
+        for _ in range(5):
+            async with app.state.db.system() as c:
+                await c.execute("UPDATE events SET lease_until = now() - interval '1 second'")
+            try:
+                await svc.recover_one()
+            except RuntimeError:
+                pass
+        async with app.state.db.system() as c:
+            assert (await (await c.execute("SELECT status FROM events")).fetchone())["status"] == "done"
+            assert await (await c.execute("SELECT 1 FROM handovers")).fetchone()
+            assert await (await c.execute("SELECT 1 FROM outbound WHERE dedupe_key = 'event:p'")).fetchone()
+    run(t)
+
+
+# --- model providers ---
+
+class Broken(Provider):
+    calls = 0
+
+    async def _call(self, payload):
+        self.calls += 1
+        await asyncio.sleep(9)
+
+
+def backup(answer, status=200):
+    m = CerebrasModel("gpt-oss-120b", 1, "http://b", "k")
+    m._http = httpx2.AsyncClient(base_url="http://b", transport=httpx2.MockTransport(lambda r: httpx2.Response(status, json=answer)))
+    return m
+
+
+def reply(content, stop="stop"):
+    return {"choices": [{"message": {"content": content}, "finish_reason": stop}], "usage": {"prompt_tokens": 1000, "completion_tokens": 100}}
+
+
+def test_second_provider_takes_over_and_breaker_opens():
+    async def go():
+        first = Broken("main", 0.02)
+        form = Understanding(language="en", intent="human").model_dump_json()
+        chain = Chain(first, backup(reply(form)))
+        for _ in range(8):
+            u, usage = await chain.understand({"new_message": "x"})
+            assert u.intent == "human" and usage["model"] == "gpt-oss-120b" and usage["cost_usd"] > 0
+        assert first.calls == 5       # then the breaker stops wasting the customer's time
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize("answer,status", [({}, 500), ({}, 429), ({"choices": []}, 200), (reply("not json"), 200),
+                                           (reply('{"language":"en","intent":"transfer_money"}'), 200), (reply("{", "length"), 200)])
+def test_unusable_model_answers_are_refused(answer, status):
+    async def go():
+        with pytest.raises(ModelUnavailable):
+            await Chain(Broken("main", 0.01), backup(answer, status)).understand({"new_message": "x"})
+    asyncio.run(go())
+
+
 # --- refund worker against a provider that misbehaves on cue ---
 
 def worker_case(post, lookup, expect, posts):
@@ -200,6 +281,53 @@ def test_timeout_after_money_moved_is_not_sent_again():
         moved.append(REC)
         raise httpx2.ReadTimeout("late")
     worker_case(post, found, "succeeded", posts=1)
+
+
+@pytest.mark.parametrize("point", ["before_lookup", "before_send", "after_money_moved", "before_commit"])
+def test_crash_at_every_step_pays_exactly_once(point, monkeypatch):
+    """A dying process is a BaseException nobody handles; a second worker then finds only what was committed."""
+    class Killed(BaseException):
+        pass
+
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        await client.post(f"/api/refunds/{rid}/approve", json={"photo_checked": True}, headers=auth("all"))
+        moved, armed = [], [True]
+
+        def die(at):
+            if armed[0] and at == point:
+                armed[0] = False
+                raise Killed
+
+        def provider(req):
+            if req.method == "GET":
+                die("before_lookup")
+                return found(moved)
+            die("before_send")
+            moved.append(REC)
+            die("after_money_moved")
+            return httpx2.Response(200, json=REC)
+
+        def worker():
+            return RefundWorker(app.state.service.s, app.state.db, httpx2.AsyncClient(
+                transport=httpx2.MockTransport(provider), base_url="http://p"))
+        first = worker()
+        finish = first._finish
+        async def dying_finish(*a):
+            die("before_commit")
+            await finish(*a)
+        first._finish = dying_finish
+        with pytest.raises(Killed):
+            await first.run_one()
+        assert not await worker().run_one()          # the lease still protects the attempt
+        async with app.state.db.system() as c:
+            await c.execute("UPDATE refunds SET lease_until = now() - interval '1 second'")
+        assert await worker().run_one()
+        async with app.state.db.system() as c:
+            r = await (await c.execute("SELECT status FROM refunds")).fetchone()
+            told = await (await c.execute("SELECT count(*) n FROM outbound")).fetchone()
+        assert (r["status"], len(moved), told["n"]) == ("succeeded", 1, 1)
+    run(t)
 
 
 def test_failure_is_retried_with_the_same_key():
