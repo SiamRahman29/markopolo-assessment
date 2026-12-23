@@ -1,0 +1,1901 @@
+{
+ "rows_read": 185,
+ "orders_loaded": 184,
+ "order_ids_shared_by_brands": 61,
+ "fixed": [
+  {
+   "line": 2,
+   "tenant": "aurora",
+   "order_id": "ORD-1000",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 3,
+   "tenant": "aurora",
+   "order_id": "ORD-1001",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 3,
+   "tenant": "aurora",
+   "order_id": "ORD-1001",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 4,
+   "tenant": "aurora",
+   "order_id": "ORD-1002",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 4,
+   "tenant": "aurora",
+   "order_id": "ORD-1002",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 5,
+   "tenant": "aurora",
+   "order_id": "ORD-1003",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 6,
+   "tenant": "aurora",
+   "order_id": "ORD-1004",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 6,
+   "tenant": "aurora",
+   "order_id": "ORD-1004",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 7,
+   "tenant": "aurora",
+   "order_id": "ORD-1005",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 8,
+   "tenant": "aurora",
+   "order_id": "ORD-1006",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 8,
+   "tenant": "aurora",
+   "order_id": "ORD-1006",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 9,
+   "tenant": "aurora",
+   "order_id": "ORD-1007",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 9,
+   "tenant": "aurora",
+   "order_id": "ORD-1007",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 10,
+   "tenant": "aurora",
+   "order_id": "ORD-1008",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 13,
+   "tenant": "aurora",
+   "order_id": "ORD-1011",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 13,
+   "tenant": "aurora",
+   "order_id": "ORD-1011",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 14,
+   "tenant": "aurora",
+   "order_id": "ORD-1012",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 14,
+   "tenant": "aurora",
+   "order_id": "ORD-1012",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 17,
+   "tenant": "aurora",
+   "order_id": "ORD-1015",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 17,
+   "tenant": "aurora",
+   "order_id": "ORD-1015",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 18,
+   "tenant": "aurora",
+   "order_id": "ORD-1016",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 18,
+   "tenant": "aurora",
+   "order_id": "ORD-1016",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 19,
+   "tenant": "aurora",
+   "order_id": "ORD-1017",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 19,
+   "tenant": "aurora",
+   "order_id": "ORD-1017",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 22,
+   "tenant": "aurora",
+   "order_id": "ORD-1020",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 23,
+   "tenant": "aurora",
+   "order_id": "ORD-1021",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 23,
+   "tenant": "aurora",
+   "order_id": "ORD-1021",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 24,
+   "tenant": "aurora",
+   "order_id": "ORD-1022",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 25,
+   "tenant": "aurora",
+   "order_id": "ORD-1023",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 25,
+   "tenant": "aurora",
+   "order_id": "ORD-1023",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 26,
+   "tenant": "aurora",
+   "order_id": "ORD-1024",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 26,
+   "tenant": "aurora",
+   "order_id": "ORD-1024",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 27,
+   "tenant": "aurora",
+   "order_id": "ORD-1025",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 27,
+   "tenant": "aurora",
+   "order_id": "ORD-1025",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 28,
+   "tenant": "aurora",
+   "order_id": "ORD-1026",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 29,
+   "tenant": "aurora",
+   "order_id": "ORD-1027",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 30,
+   "tenant": "aurora",
+   "order_id": "ORD-1028",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 30,
+   "tenant": "aurora",
+   "order_id": "ORD-1028",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 32,
+   "tenant": "aurora",
+   "order_id": "ORD-1030",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 32,
+   "tenant": "aurora",
+   "order_id": "ORD-1030",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 33,
+   "tenant": "aurora",
+   "order_id": "ORD-1031",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 34,
+   "tenant": "aurora",
+   "order_id": "ORD-1032",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 36,
+   "tenant": "aurora",
+   "order_id": "ORD-1034",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 36,
+   "tenant": "aurora",
+   "order_id": "ORD-1034",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 37,
+   "tenant": "aurora",
+   "order_id": "ORD-1035",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 37,
+   "tenant": "aurora",
+   "order_id": "ORD-1035",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 38,
+   "tenant": "aurora",
+   "order_id": "ORD-1036",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 39,
+   "tenant": "aurora",
+   "order_id": "ORD-1037",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 39,
+   "tenant": "aurora",
+   "order_id": "ORD-1037",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 40,
+   "tenant": "aurora",
+   "order_id": "ORD-1038",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 41,
+   "tenant": "aurora",
+   "order_id": "ORD-1039",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 43,
+   "tenant": "aurora",
+   "order_id": "ORD-1041",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 43,
+   "tenant": "aurora",
+   "order_id": "ORD-1041",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 44,
+   "tenant": "aurora",
+   "order_id": "ORD-1042",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 44,
+   "tenant": "aurora",
+   "order_id": "ORD-1042",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 45,
+   "tenant": "aurora",
+   "order_id": "ORD-1043",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 46,
+   "tenant": "aurora",
+   "order_id": "ORD-1044",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 47,
+   "tenant": "aurora",
+   "order_id": "ORD-1045",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 49,
+   "tenant": "aurora",
+   "order_id": "ORD-1047",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 49,
+   "tenant": "aurora",
+   "order_id": "ORD-1047",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 50,
+   "tenant": "aurora",
+   "order_id": "ORD-1048",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 51,
+   "tenant": "aurora",
+   "order_id": "ORD-1049",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 52,
+   "tenant": "aurora",
+   "order_id": "ORD-1050",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 53,
+   "tenant": "aurora",
+   "order_id": "ORD-1051",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 53,
+   "tenant": "aurora",
+   "order_id": "ORD-1051",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 54,
+   "tenant": "aurora",
+   "order_id": "ORD-1052",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 54,
+   "tenant": "aurora",
+   "order_id": "ORD-1052",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 55,
+   "tenant": "aurora",
+   "order_id": "ORD-1053",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 56,
+   "tenant": "aurora",
+   "order_id": "ORD-1054",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 57,
+   "tenant": "aurora",
+   "order_id": "ORD-1055",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 57,
+   "tenant": "aurora",
+   "order_id": "ORD-1055",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 58,
+   "tenant": "aurora",
+   "order_id": "ORD-1056",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 59,
+   "tenant": "aurora",
+   "order_id": "ORD-1057",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 60,
+   "tenant": "aurora",
+   "order_id": "ORD-1058",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 61,
+   "tenant": "aurora",
+   "order_id": "ORD-1059",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 61,
+   "tenant": "aurora",
+   "order_id": "ORD-1059",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 63,
+   "tenant": "bytekart",
+   "order_id": "ORD-1001",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 63,
+   "tenant": "bytekart",
+   "order_id": "ORD-1001",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 64,
+   "tenant": "bytekart",
+   "order_id": "ORD-1002",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 64,
+   "tenant": "bytekart",
+   "order_id": "ORD-1002",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 65,
+   "tenant": "bytekart",
+   "order_id": "ORD-1003",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 65,
+   "tenant": "bytekart",
+   "order_id": "ORD-1003",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 67,
+   "tenant": "bytekart",
+   "order_id": "ORD-1005",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 68,
+   "tenant": "bytekart",
+   "order_id": "ORD-1006",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 69,
+   "tenant": "bytekart",
+   "order_id": "ORD-1007",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 70,
+   "tenant": "bytekart",
+   "order_id": "ORD-1008",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 70,
+   "tenant": "bytekart",
+   "order_id": "ORD-1008",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 71,
+   "tenant": "bytekart",
+   "order_id": "ORD-1009",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 72,
+   "tenant": "bytekart",
+   "order_id": "ORD-1010",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 73,
+   "tenant": "bytekart",
+   "order_id": "ORD-1011",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 73,
+   "tenant": "bytekart",
+   "order_id": "ORD-1011",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 75,
+   "tenant": "bytekart",
+   "order_id": "ORD-1013",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 76,
+   "tenant": "bytekart",
+   "order_id": "ORD-1014",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 77,
+   "tenant": "bytekart",
+   "order_id": "ORD-1015",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 77,
+   "tenant": "bytekart",
+   "order_id": "ORD-1015",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 79,
+   "tenant": "bytekart",
+   "order_id": "ORD-1017",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 79,
+   "tenant": "bytekart",
+   "order_id": "ORD-1017",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 80,
+   "tenant": "bytekart",
+   "order_id": "ORD-1018",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 80,
+   "tenant": "bytekart",
+   "order_id": "ORD-1018",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 81,
+   "tenant": "bytekart",
+   "order_id": "ORD-1019",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 83,
+   "tenant": "bytekart",
+   "order_id": "ORD-1021",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 83,
+   "tenant": "bytekart",
+   "order_id": "ORD-1021",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 84,
+   "tenant": "bytekart",
+   "order_id": "ORD-1022",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 84,
+   "tenant": "bytekart",
+   "order_id": "ORD-1022",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 85,
+   "tenant": "bytekart",
+   "order_id": "ORD-1023",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 86,
+   "tenant": "bytekart",
+   "order_id": "ORD-1024",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 87,
+   "tenant": "bytekart",
+   "order_id": "ORD-1025",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 87,
+   "tenant": "bytekart",
+   "order_id": "ORD-1025",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 88,
+   "tenant": "bytekart",
+   "order_id": "ORD-1026",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 89,
+   "tenant": "bytekart",
+   "order_id": "ORD-1027",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 90,
+   "tenant": "bytekart",
+   "order_id": "ORD-1028",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 90,
+   "tenant": "bytekart",
+   "order_id": "ORD-1028",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 91,
+   "tenant": "bytekart",
+   "order_id": "ORD-1029",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 92,
+   "tenant": "bytekart",
+   "order_id": "ORD-1030",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 93,
+   "tenant": "bytekart",
+   "order_id": "ORD-1031",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 93,
+   "tenant": "bytekart",
+   "order_id": "ORD-1031",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 94,
+   "tenant": "bytekart",
+   "order_id": "ORD-1032",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 94,
+   "tenant": "bytekart",
+   "order_id": "ORD-1032",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 95,
+   "tenant": "bytekart",
+   "order_id": "ORD-1033",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 95,
+   "tenant": "bytekart",
+   "order_id": "ORD-1033",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 96,
+   "tenant": "bytekart",
+   "order_id": "ORD-1034",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 96,
+   "tenant": "bytekart",
+   "order_id": "ORD-1034",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 97,
+   "tenant": "bytekart",
+   "order_id": "ORD-1035",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 97,
+   "tenant": "bytekart",
+   "order_id": "ORD-1035",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 98,
+   "tenant": "bytekart",
+   "order_id": "ORD-1036",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 98,
+   "tenant": "bytekart",
+   "order_id": "ORD-1036",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 99,
+   "tenant": "bytekart",
+   "order_id": "ORD-1037",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 100,
+   "tenant": "bytekart",
+   "order_id": "ORD-1038",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 101,
+   "tenant": "bytekart",
+   "order_id": "ORD-1039",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 101,
+   "tenant": "bytekart",
+   "order_id": "ORD-1039",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 102,
+   "tenant": "bytekart",
+   "order_id": "ORD-1040",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 102,
+   "tenant": "bytekart",
+   "order_id": "ORD-1040",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 103,
+   "tenant": "bytekart",
+   "order_id": "ORD-1041",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 104,
+   "tenant": "bytekart",
+   "order_id": "ORD-1042",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 105,
+   "tenant": "bytekart",
+   "order_id": "ORD-1043",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 106,
+   "tenant": "bytekart",
+   "order_id": "ORD-1044",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 107,
+   "tenant": "bytekart",
+   "order_id": "ORD-1045",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 108,
+   "tenant": "bytekart",
+   "order_id": "ORD-1046",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 108,
+   "tenant": "bytekart",
+   "order_id": "ORD-1046",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 109,
+   "tenant": "bytekart",
+   "order_id": "ORD-1047",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 109,
+   "tenant": "bytekart",
+   "order_id": "ORD-1047",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 110,
+   "tenant": "bytekart",
+   "order_id": "ORD-1048",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 110,
+   "tenant": "bytekart",
+   "order_id": "ORD-1048",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 111,
+   "tenant": "bytekart",
+   "order_id": "ORD-1049",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 111,
+   "tenant": "bytekart",
+   "order_id": "ORD-1049",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 112,
+   "tenant": "bytekart",
+   "order_id": "ORD-1050",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 112,
+   "tenant": "bytekart",
+   "order_id": "ORD-1050",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 113,
+   "tenant": "bytekart",
+   "order_id": "ORD-1051",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 113,
+   "tenant": "bytekart",
+   "order_id": "ORD-1051",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 114,
+   "tenant": "bytekart",
+   "order_id": "ORD-1052",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 115,
+   "tenant": "bytekart",
+   "order_id": "ORD-1053",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 115,
+   "tenant": "bytekart",
+   "order_id": "ORD-1053",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 117,
+   "tenant": "bytekart",
+   "order_id": "ORD-1055",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 117,
+   "tenant": "bytekart",
+   "order_id": "ORD-1055",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 118,
+   "tenant": "bytekart",
+   "order_id": "ORD-1056",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 119,
+   "tenant": "bytekart",
+   "order_id": "ORD-1057",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 120,
+   "tenant": "bytekart",
+   "order_id": "ORD-1058",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 120,
+   "tenant": "bytekart",
+   "order_id": "ORD-1058",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 121,
+   "tenant": "bytekart",
+   "order_id": "ORD-1059",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 121,
+   "tenant": "bytekart",
+   "order_id": "ORD-1059",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 123,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1001",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 124,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1002",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 126,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1004",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 127,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1005",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 127,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1005",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 128,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1006",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 129,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1007",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 130,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1008",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 130,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1008",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 131,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1009",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 133,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1011",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 134,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1012",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 134,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1012",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 135,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1013",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 135,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1013",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 136,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1014",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 137,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1015",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 137,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1015",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 139,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1017",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 139,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1017",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 140,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1018",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 141,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1019",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 142,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1020",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 143,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1021",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 143,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1021",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 144,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1022",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 144,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1022",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 145,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1023",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 146,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1024",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 147,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1025",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 148,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1026",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 148,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1026",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 150,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1028",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 151,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1029",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 152,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1030",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 153,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1031",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 153,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1031",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 154,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1032",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 155,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1033",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 155,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1033",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 156,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1034",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 157,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1035",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 157,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1035",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 158,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1036",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 158,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1036",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 160,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1038",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 161,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1039",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 161,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1039",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 162,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1040",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 164,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1042",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 164,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1042",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 165,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1043",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 165,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1043",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 166,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1044",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 166,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1044",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 167,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1045",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 168,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1046",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 168,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1046",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 169,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1047",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 169,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1047",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 170,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1048",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 171,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1049",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 172,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1050",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 172,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1050",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 173,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1051",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 173,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1051",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 174,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1052",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 175,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1053",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 176,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1054",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 176,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1054",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 178,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1056",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 179,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1057",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 179,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1057",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 180,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1058",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 180,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1058",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 181,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1059",
+   "field": "order_date",
+   "detail": "read as DD/MM/YYYY (both day and month are 12 or less)"
+  },
+  {
+   "line": 183,
+   "tenant": "aurora",
+   "order_id": "ORD-2001",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 184,
+   "tenant": "aurora",
+   "order_id": "ORD-2002",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 185,
+   "tenant": "bytekart",
+   "order_id": "ORD-2001",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  },
+  {
+   "line": 185,
+   "tenant": "bytekart",
+   "order_id": "ORD-2001",
+   "field": "order_date",
+   "detail": "rewritten as YYYY-MM-DD"
+  },
+  {
+   "line": 186,
+   "tenant": "greenleaf",
+   "order_id": "ORD-2003",
+   "field": "phone",
+   "detail": "rewritten as +8801XXXXXXXXX"
+  }
+ ],
+ "rejected": [
+  {
+   "line": 182,
+   "tenant": "aurora",
+   "order_id": "ORD-1010",
+   "field": "row",
+   "detail": "exact duplicate of an earlier row; one copy kept"
+  }
+ ],
+ "undecided": [
+  {
+   "line": 7,
+   "tenant": "aurora",
+   "order_id": "ORD-1005",
+   "field": "total_bdt",
+   "detail": "'-13600' is not usable (qty x usual price would be 13600); left empty"
+  },
+  {
+   "line": 12,
+   "tenant": "aurora",
+   "order_id": "ORD-1010",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 14,
+   "tenant": "aurora",
+   "order_id": "ORD-1012",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 25,
+   "tenant": "aurora",
+   "order_id": "ORD-1023",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 34,
+   "tenant": "aurora",
+   "order_id": "ORD-1032",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 36,
+   "tenant": "aurora",
+   "order_id": "ORD-1034",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 47,
+   "tenant": "aurora",
+   "order_id": "ORD-1045",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 48,
+   "tenant": "aurora",
+   "order_id": "ORD-1046",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 50,
+   "tenant": "aurora",
+   "order_id": "ORD-1048",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 58,
+   "tenant": "aurora",
+   "order_id": "ORD-1056",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 72,
+   "tenant": "bytekart",
+   "order_id": "ORD-1010",
+   "field": "order_date",
+   "detail": "'31/11/2026' is not a real date; left empty"
+  },
+  {
+   "line": 76,
+   "tenant": "bytekart",
+   "order_id": "ORD-1014",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 77,
+   "tenant": "bytekart",
+   "order_id": "ORD-1015",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 82,
+   "tenant": "bytekart",
+   "order_id": "ORD-1020",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 83,
+   "tenant": "bytekart",
+   "order_id": "ORD-1021",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 94,
+   "tenant": "bytekart",
+   "order_id": "ORD-1032",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 96,
+   "tenant": "bytekart",
+   "order_id": "ORD-1034",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 98,
+   "tenant": "bytekart",
+   "order_id": "ORD-1036",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 109,
+   "tenant": "bytekart",
+   "order_id": "ORD-1047",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 111,
+   "tenant": "bytekart",
+   "order_id": "ORD-1049",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 130,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1008",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 137,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1015",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 138,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1016",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 152,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1030",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 162,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1040",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 164,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1042",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 166,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1044",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  },
+  {
+   "line": 174,
+   "tenant": "greenleaf",
+   "order_id": "ORD-1052",
+   "field": "status",
+   "detail": "''; stored as 'unknown'"
+  }
+ ]
+}
