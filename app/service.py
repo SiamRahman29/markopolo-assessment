@@ -183,16 +183,20 @@ class Service:
     async def _understand(self, e: Event, attempt: int) -> tuple[Understanding, str, dict]:
         async with self.db.customer(e.tenant, e.sender) as c:
             snap = await self._snapshot(c, e)
-        async with self.db.system() as c:
-            spent = (await (await c.execute(
-                "SELECT coalesce(sum(cost_usd), 0) AS usd FROM events WHERE received_at > now() - interval '1 day'"
-            )).fetchone())["usd"]
+        async with self.db.system() as c:    # per brand and per customer, so nobody can use up another's share
+            use = await (await c.execute(
+                """SELECT coalesce(sum(cost_usd), 0) AS usd,
+                          count(*) FILTER (WHERE phone = %s AND received_at > now() - interval '1 hour') AS messages
+                   FROM events WHERE tenant = %s AND received_at > now() - interval '1 day'""",
+                (e.sender, e.tenant))).fetchone()
         try:
             if attempt > 3:
                 raise ModelUnavailable("message failed repeatedly, not retrying the model")
             if len(e.text) > MAX_MODEL_CHARS:
                 raise ModelUnavailable("message too long for the model")
-            if spent >= self.s.model_daily_budget_usd:
+            if use["messages"] > self.s.model_messages_per_hour:
+                raise ModelUnavailable("too many messages from this customer in an hour")
+            if use["usd"] >= self.s.model_daily_budget_usd:
                 raise ModelUnavailable("daily model budget reached")
             u, usage = await self.model.understand({
                 "shop": TENANTS[e.tenant],

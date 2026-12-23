@@ -34,6 +34,7 @@ class Settings:
 
     model_timeout_s: float = 7.0        # main model, including one retry
     backup_timeout_s: float = 5.0
+    model_messages_per_hour: int = 60   # per customer; above this, keywords only
     gap_wait_s: float = 2.0             # how long to hold a message whose predecessor has not arrived
     turn_wait_s: float = 16.0           # how long to wait for an earlier message still being processed
     event_lease_s: int = 45             # after this, another worker may take over an unfinished event
