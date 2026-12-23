@@ -1,6 +1,6 @@
 # Load test
 
-Run 2026-12-23 04:57 UTC with `python scripts/loadtest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
+Run 2026-12-23 15:55 UTC with `python scripts/loadtest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
 
 Result: **pass**
 
@@ -17,7 +17,7 @@ Result: **pass**
 |---|---|
 | Messages sent at once | 50 (30 different, 20 duplicates; model stand-in takes about 1.5 s) |
 | Wall time for all 50 | 4.1 s |
-| Latency p50 / p95 / max | 1.95 / 3.77 / 4.06 s |
+| Latency p50 / p95 / max | 1.95 / 3.81 / 4.06 s |
 | Refunds requested / waiting for approval | 12 / 12 |
-| Payment attempts needed | 17 |
-| Time to settle all refunds | 14 s |
+| Payment attempts needed | 12 |
+| Time to settle all refunds | 12 s |

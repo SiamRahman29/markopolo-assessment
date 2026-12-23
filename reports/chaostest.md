@@ -1,6 +1,6 @@
 # Chaos test
 
-Run 2026-12-23 04:58 UTC with `python scripts/chaostest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
+Run 2026-12-23 15:59 UTC with `python scripts/chaostest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
 
 Result: **pass**
 
@@ -15,12 +15,12 @@ Result: **pass**
 
 | Measured | Value |
 |---|---|
-| Random seed (`CHAOS_SEED`) | 495335 |
+| Random seed (`CHAOS_SEED`) | 60739 |
 | Copies of the service | 2 |
 | Messages | 28 |
-| SIGKILLs | 7 |
+| SIGKILLs | 6 |
 | Database outages (3 s) | 1 |
-| Redeliveries needed | 42 |
+| Redeliveries needed | 67 |
 | Refunds paid | 14 |
-| Payment attempts | 18 |
-| Time to settle afterwards | 9 s |
+| Payment attempts | 22 |
+| Time to settle afterwards | 3 s |

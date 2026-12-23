@@ -2,7 +2,7 @@
 
 Each row removes one safeguard from a copy of the code (`python scripts/sabotage.py`).
 
-Noticed: **18 of 18**
+Noticed: **23 of 23**
 
 | Safeguard removed | Noticed by |
 |---|---|
@@ -11,6 +11,11 @@ Noticed: **18 of 18**
 | large refunds need a person | tests |
 | several small refunds need a person | tests |
 | no guess when a foreign number is typed | evaluation |
+| the model must agree with the typed number | evaluation |
+| only a polite word may follow a request | tests |
+| a wrong seq does not block for ever | tests |
+| a request cannot be older than its order | tests |
+| policy windows need the right unit | tests |
 | 'do not cancel' is not a cancellation | evaluation |
 | late messages change nothing | tests |
 | no changes without a model | tests |

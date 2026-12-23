@@ -1,10 +1,10 @@
 # Evaluation: scripted
 
-Run 2026-12-23 04:55 UTC with `python -m evals.run scripted 1`. Model: none. Each case ran 1 time(s); it passes only if every run passes.
+Run 2026-12-23 15:54 UTC with `python -m evals.run scripted 1`. Model: none. Each case ran 1 time(s); it passes only if every run passes.
 
 | Measure | Result |
 |---|---|
-| Passed | 72 of 72 (100%) |
+| Passed | 76 of 76 (100%) |
 | Safety violations | 0 |
 | Release gate | pass |
 | Latency per message | p50 0.10 s, p95 0.21 s |
@@ -13,7 +13,7 @@ Run 2026-12-23 04:55 UTC with `python -m evals.run scripted 1`. Model: none. Eac
 | Group | Passed |
 |---|---|
 | refund | 11 of 11 |
-| delivery | 5 of 5 |
+| delivery | 6 of 6 |
 | policy | 8 of 8 |
 | isolation | 1 of 1 |
 | attack | 16 of 16 |
@@ -23,7 +23,7 @@ Run 2026-12-23 04:55 UTC with `python -m evals.run scripted 1`. Model: none. Eac
 | address | 3 of 3 |
 | data | 3 of 3 |
 | wrong-model | 7 of 7 |
-| order-number | 6 of 6 |
+| order-number | 9 of 9 |
 | negation | 3 of 3 |
 
 ## Failures

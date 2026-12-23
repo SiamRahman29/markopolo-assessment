@@ -1,6 +1,6 @@
 # Crash test
 
-Run 2026-12-23 04:58 UTC with `python scripts/crashtest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
+Run 2026-12-23 15:59 UTC with `python scripts/crashtest.py`. The model is a local stand-in; the payment provider is the unmodified `mock_payments.py`.
 
 Result: **pass**
 
@@ -17,6 +17,6 @@ Result: **pass**
 | Measured | Value |
 |---|---|
 | Refunds approved before the kill | 16 |
-| Not finished at the kill | 12 |
-| Paid at the provider but unrecorded at the kill | 4 |
+| Not finished at the kill | 5 |
+| Paid at the provider but unrecorded at the kill | 3 |
 | Time from restart to everything finished | 46 s |
