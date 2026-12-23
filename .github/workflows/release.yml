@@ -1,0 +1,104 @@
+name: release
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: Commit SHA of an earlier release to run again (skips tests and build)
+        required: true
+
+permissions: {contents: read}
+concurrency: {group: "release-${{ github.ref }}", cancel-in-progress: false}
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: tests, run: uv run ruff check . --exclude data && uv run pytest -q}
+          - {name: eval-scripted, run: uv run python -m evals.run scripted}
+          - {name: eval-outage, run: uv run python -m evals.run outage}
+          - {name: loadtest, run: uv run python scripts/loadtest.py}
+          - {name: crashtest, run: uv run python scripts/crashtest.py}
+    name: ${{ matrix.name }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_PASSWORD: postgres}
+        ports: ["55432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: ${{ matrix.run }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "report-${{ matrix.name }}", path: reports/}
+
+  eval-live:
+    # The real model. Blocks a release below the pass rate, on any safety violation, or without a key.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_PASSWORD: postgres}
+        ports: ["55432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run python -m evals.run live
+        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: report-eval-live, path: reports/}
+
+  build:
+    needs: [check, eval-live]
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: |
+          image=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          docker build --build-arg RELEASE=${{ github.sha }} -t "$image:${{ github.sha }}" .
+          docker push "$image:${{ github.sha }}"
+
+  deploy:
+    needs: [build]
+    # After a successful build, or directly for a manual rollback. Set the DEPLOY_HOST variable to switch it on.
+    if: >-
+      always() && vars.DEPLOY_HOST != '' &&
+      (needs.build.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: production
+    env:
+      RELEASE: ${{ inputs.rollback_to || github.sha }}
+      HOST: deploy@${{ vars.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ inputs.rollback_to || github.sha }}"}
+      - name: Deploy, or go back if unhealthy
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          case "$RELEASE" in *[!0-9a-f]*) echo "not a commit SHA"; exit 1;; esac
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp -r compose.yaml infra/deploy.sh data "$HOST:/opt/support-agent/"
+          # shellcheck disable=SC2029  # RELEASE is meant to expand here; it was checked above
+          ssh "$HOST" "/opt/support-agent/deploy.sh $RELEASE"
