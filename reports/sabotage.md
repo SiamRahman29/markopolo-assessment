@@ -1,0 +1,26 @@
+# Sabotage test
+
+Each row removes one safeguard from a copy of the code (`python scripts/sabotage.py`).
+
+Noticed: **18 of 18**
+
+| Safeguard removed | Noticed by |
+|---|---|
+| customers see only their own rows | tests |
+| staff see only their brands | tests |
+| large refunds need a person | tests |
+| several small refunds need a person | tests |
+| no guess when a foreign number is typed | evaluation |
+| 'do not cancel' is not a cancellation | evaluation |
+| late messages change nothing | tests |
+| no changes without a model | tests |
+| addresses must be complete | evaluation |
+| other people's data is refused | evaluation |
+| a photo is needed where the policy says so | tests |
+| ask the provider before paying | tests |
+| the payment key never changes | tests |
+| only one approver wins | tests |
+| a reused event id is refused | tests |
+| the policy in force on the day applies | tests |
+| policy wording is checked | tests |
+| only one worker takes a refund | tests |
