@@ -2,8 +2,9 @@
 import re
 
 _BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
-_ORDER = re.compile(r"\bord(?:er)?[\s\-_#:]*(\d{4,})\b", re.I)
+_ORDER = re.compile(r"(?<![a-z])ord(?:er)?(?:\s*(?:no|number|id))?[\s\-_#:.]*(\d{4,})(?!\d)", re.I)
 _BARE = re.compile(r"(?<![\d+])(\d{4})(?!\d)")
+_MONEY = re.compile(r"(?:bdt|tk\.?|৳)\s*[\d,]+|[\d,]+\s*(?:/-|bdt|tk\b|taka|টাকা)", re.I)
 
 
 def latin_digits(s: str) -> str:
@@ -24,6 +25,13 @@ def order_refs(text: str, own_ids=()) -> list[str]:
     found = [f"ORD-{n}" for n in _ORDER.findall(t)]
     found += [f"ORD-{n}" for n in _BARE.findall(t) if f"ORD-{n}" in own_ids]
     return list(dict.fromkeys(found))
+
+
+def unexplained_numbers(text: str, own_ids=(), ignore: str = "") -> list[str]:
+    """Order-like numbers that match none of the customer's orders ("cancel 1005"). Money and `ignore`
+    (a new address) are skipped. Before changing anything, code must ask what such a number means."""
+    t = _MONEY.sub(" ", latin_digits(text).replace(latin_digits(ignore), " ") if ignore else latin_digits(text))
+    return [n for n in _BARE.findall(t) if f"ORD-{n}" not in own_ids]
 
 
 def has_bangla(text: str) -> bool:

@@ -11,7 +11,7 @@ from .config import AUTO_REFUND_LIMIT_BDT, TENANTS
 from .model import Understanding
 from .policies import Rules
 from .replies import money, render, status_word
-from .text import has_bangla, latin_digits, order_refs, squash
+from .text import has_bangla, latin_digits, order_refs, squash, unexplained_numbers
 
 DHAKA = timezone(timedelta(hours=6))
 
@@ -89,6 +89,9 @@ def decide(u: Understanding, ctx: Context) -> Decision:
             return Decision(u.intent, "refused", say("not_found"))
     elif not ctx.orders:
         return Decision(u.intent, "refused", say("no_orders"))
+    elif changes_something and unexplained_numbers(ctx.text, ctx.orders, u.new_address or ""):
+        # "cancel 1005" from someone who only has 1011 must never touch 1011.
+        return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
     elif len(ctx.orders) == 1:
         order = next(iter(ctx.orders.values()))
     elif u.order_id in ctx.orders and (not changes_something or u.order_id in typed_before):
