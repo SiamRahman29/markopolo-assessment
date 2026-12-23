@@ -1,13 +1,18 @@
 -- Idempotent: runs at every start, under an advisory lock.
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'customer_session') THEN
-    CREATE ROLE customer_session NOLOGIN;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'staff_session') THEN
-    CREATE ROLE staff_session NOLOGIN;
-  END IF;
+-- Roles belong to the whole server, so another database may be creating them at this moment.
+DO $$ DECLARE r text; BEGIN
+  FOREACH r IN ARRAY ARRAY['customer_session', 'staff_session'] LOOP
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+        EXECUTE format('CREATE ROLE %I NOLOGIN', r);
+      END IF;
+    EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+    END;
+    IF NOT pg_has_role(current_user, r, 'SET') THEN
+      EXECUTE format('GRANT %I TO CURRENT_USER WITH SET TRUE', r);
+    END IF;
+  END LOOP;
 END $$;
-GRANT customer_session, staff_session TO CURRENT_USER;
 GRANT USAGE ON SCHEMA public TO customer_session, staff_session;
 
 CREATE TABLE IF NOT EXISTS orders (
