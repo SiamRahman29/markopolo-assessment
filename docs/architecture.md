@@ -31,12 +31,12 @@ filter, the customer still sees nothing extra. We add:
 
 ## Model choice and monthly cost
 
-Claude Haiku 5.5 fills in a small form for each message. It passed all 65 evaluation cases, three runs each. A larger model would cost more with no gain that we can measure.
+Claude Haiku 5.5 fills in a small form for each message. It passed all 69 evaluation cases, three runs each. A larger model would cost more with no gain that we can measure.
 
 | Item | Per month | Basis |
 |---|---|---|
-| Claude Haiku 5.5, 30 million messages | USD 8,300 | Measured: USD 0.000277 per message |
-| Backup model, for each full day of outage | USD 1,700 | Measured: USD 0.00173 per message |
+| Claude Haiku 5.5, 30 million messages | USD 8,400 | Measured: USD 0.000281 per message |
+| Backup model, for each full day of outage | USD 1,700 | Measured: USD 0.00174 per message |
 | Database, workers, queue, logs | USD 3,000 to 7,000 | My estimate, not a quote. A 16-CPU database with a standby and 5 TB is about USD 3,300 at [list prices](https://cloud.google.com/sql/pricing) |
 | **Total** | **about USD 11,000 to 15,000** | About USD 0.0005 per message |
 
@@ -69,5 +69,5 @@ Each week people label a sample of real messages, with names and numbers removed
 **1. One shared database for most brands.** It is cheap and simple to run, but one bad change or one overload affects everyone. I would change my mind if several brands demand separation by
 contract, or if a restore takes longer than an hour. *Cheap test:* load a copy with 200 brands and a year of messages, then time a restore and run the isolation tests.
 
-**2. One small model for every brand.** Our 65 cases are ones we wrote, for three shops. Other brands will have other products, dialects and spelling. I would change my mind if
+**2. One small model for every brand.** Our 69 cases are ones we wrote, for three shops. Other brands will have other products, dialects and spelling. I would change my mind if
 people disagree with the model on more than 2% of real messages. *Cheap test:* have people label 500 real messages from five new brands before launch, and try a larger model on the ones it gets wrong.

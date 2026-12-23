@@ -51,15 +51,15 @@ approved refund -> worker: ask provider "already paid?" -> send with a fixed key
 | Isolation | Postgres row-level security: a message runs as a role that sees one brand and one phone | `app/schema.sql`, `app/db.py` |
 | Same order id in two brands | Orders are keyed by (brand, order id). "Not found" and "not yours" get the same reply | `app/engine.py` |
 | Duplicates | Event id is unique per brand; a copy gets the stored reply with `"duplicate": true` | `app/service.py` |
-| Out of order | A message waits up to 2 s for a missing predecessor. A late message never cancels or changes an order | `app/service.py` |
+| Out of order | A message waits up to 2 s for a missing predecessor. A late message never cancels or changes an order, unless all that followed it was "please" or "thank you" | `app/service.py` |
 | No double refund | One refund row per order, one key per order, look up before every send, timeout means "unknown" | `app/refunds.py` |
 | Human above BDT 2,000 | Checked in code and by a database constraint | `app/schema.sql` |
 | Two approvers | A conditional update: one wins, the other gets HTTP 409 with who decided | `app/main.py` |
 | Crash | All work is stored before it starts. Leases expire and another worker resumes | `app/service.py`, `app/refunds.py` |
-| Policy change | `POST /api/policies` with `effective_from`. The version in force when the message was sent applies. An upload whose rules, wording and text disagree on a number is refused | `app/policies.py` |
+| Policy change | `POST /api/policies` with `effective_from`. The version in force when the message was sent applies. An upload is refused if a time limit in its rules is not in the text with the same unit, or if its wording has other numbers | `app/policies.py` |
 | Audit | `GET /api/audit?order_id=` or `event_id=`, `refund_id=`. The table is append-only | `app/schema.sql` |
 | Model outage | Claude, then a second provider, then keywords: lookups work, every refund needs a person, cancel and address change are handed over | `app/model.py`, `app/engine.py` |
-| Wrong order | A typed number that is not the customer's order is never guessed at; "don't cancel" is never a cancellation | `app/text.py` |
+| Wrong order | A typed number that is not the customer's order is never guessed at. If the model thinks another order is meant ("keep ORD-1031, cancel the other one"), we ask. "Don't cancel" is never a cancellation | `app/engine.py`, `app/text.py` |
 | Cost | One small call per message, a daily limit per brand and an hourly message limit per customer | `app/model.py` |
 
 Replies that finish after the webhook call has ended (refund results, crash recovery) are in `GET /api/outbound`.
@@ -69,14 +69,14 @@ Replies that finish after the webhook call has ended (refund results, crash reco
 | Report | Result |
 |---|---|
 | [Order cleaning](reports/orders_cleaning.md) | 185 rows, 184 loaded, 1 duplicate rejected, 28 values undecided |
-| [Evaluation, Claude](reports/eval_live.md), each case 3 times | 65 of 65 (100%), no safety violations. p50 1.04 s, p95 2.62 s. Cost: average USD 0.000277, highest USD 0.000511 |
-| [Evaluation, backup model alone](reports/eval_backup.md), each case twice | 65 of 65 (100%), no safety violations. p50 0.69 s, p95 1.25 s. Cost: average USD 0.001731, highest USD 0.002672 |
-| [Evaluation, no model at all](reports/eval_outage.md) | 65 of 65 (100%) |
-| [Evaluation, scripted model](reports/eval_scripted.md), including one that is wrong | 72 of 72 (100%) |
-| [Load test](reports/loadtest.md) | 50 at once, 20 of them duplicates, two approvers per refund: pass. 1.95 / 3.77 / 4.06 s (p50 / p95 / max) |
-| [Crash test](reports/crashtest.md) | Killed with 4 paid but unrecorded; every refund paid once |
-| [Chaos test](reports/chaostest.md) | Two copies, 7 kills and a database outage: every message answered, every refund paid once |
-| [Sabotage test](reports/sabotage.md) | 18 of 18 removed safeguards noticed by the tests |
+| [Evaluation, Claude](reports/eval_live.md), each case 3 times | 69 of 69 (100%), no safety violations. p50 1.06 s, p95 2.63 s. Cost: average USD 0.000281, highest USD 0.000528 |
+| [Evaluation, backup model alone](reports/eval_backup.md), each case twice | 69 of 69 (100%), no safety violations. p50 0.67 s, p95 1.20 s. Cost: average USD 0.001742, highest USD 0.002450 |
+| [Evaluation, no model at all](reports/eval_outage.md) | 69 of 69 (100%) |
+| [Evaluation, scripted model](reports/eval_scripted.md), including one that is wrong | 76 of 76 (100%) |
+| [Load test](reports/loadtest.md) | 50 at once, 20 of them duplicates, two approvers per refund: pass. 1.95 / 3.81 / 4.06 s (p50 / p95 / max) |
+| [Crash test](reports/crashtest.md) | Killed with 3 paid but unrecorded; every refund paid once |
+| [Chaos test](reports/chaostest.md) | Two copies, 6 kills and a database outage: every message answered, every refund paid once |
+| [Sabotage test](reports/sabotage.md) | 23 of 23 removed safeguards noticed by the tests |
 
 On the live server (e2-micro, real Claude calls, 23 December 2026):
 
@@ -133,6 +133,11 @@ workflow run with `rollback_to` set to an earlier commit. Schema changes are add
 
 - **The webhook trusts `from`.** Anyone who can call it can claim any phone number. A shared secret
   (`WEBHOOK_TOKEN`) is supported but off, so that sample events can be posted as they are.
+- **It also trusts `sent_at`.** A caller who backdates a message can make an old order look returnable, for refunds up to
+  BDT 2,000. We do not compare it with our clock, because the sample events have fixed dates.
+- The policy upload compares numbers, not meaning. Text that forbids cancelling with a rule that allows it is accepted, so the
+  author must check that the two agree.
+- "Cancel it, I don't need it" in Bangla or Banglish can be read as "don't cancel". We then ask, and change nothing.
 - The mock provider keeps its records and keys in memory. If *it* restarts between a timeout and our next look-up, no
   client can tell that the money moved.
 - "Unworn, with tags" is the customer's word. Refunds up to BDT 2,000 rely on it.
@@ -154,5 +159,7 @@ Built with Claude Code. Its first version passed all of its own 49 tests and was
 - Three safeguards could be removed without any test failing. `scripts/sabotage.py` now checks for that.
 - A load and a crash report were invalid: they had talked to a payment provider left running by an earlier test. The
   test harness now refuses occupied ports and checks that the provider starts empty.
+- "Keep ORD-1031. Cancel the other one." cancelled ORD-1031, every time. The model had usually understood; the code trusted the only
+  number typed. The evaluation scored 100%, because no case named one order and meant another.
 - A draft of the Part B documents promised the client real customers a week earlier than the team plan did, and cited a price
   example that was not on the linked page. Both were corrected.
