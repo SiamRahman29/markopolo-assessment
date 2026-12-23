@@ -39,7 +39,7 @@ jobs:
         ports: ["55432:5432"]
         options: --health-cmd pg_isready --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: ${{ matrix.run }}
       - if: always()
@@ -61,7 +61,7 @@ jobs:
         ports: ["55432:5432"]
         options: --health-cmd pg_isready --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv run python -m evals.run ${{ matrix.mode }} ${{ matrix.repeats }}
         env:
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {contents: read, packages: write}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: |
           image=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
@@ -96,7 +96,7 @@ jobs:
       RELEASE: ${{ inputs.rollback_to || github.sha }}
       HOST: deploy@${{ vars.DEPLOY_HOST }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: "${{ inputs.rollback_to || github.sha }}"}
       - name: Deploy, or go back if unhealthy
         env:
