@@ -26,7 +26,7 @@ class Context:
     refunds: dict[str, dict]
     policy_body: str
     rules: Rules
-    superseded: bool = False           # a message the customer sent later has already reached us
+    superseded: bool = False           # a later message that may change this request has already reached us
     degraded: bool = False             # the form came from keywords, not a model
     auto_refunded_bdt: int = 0         # sent to this customer without a human in the last 30 days
 
@@ -128,7 +128,7 @@ def decide(u: Understanding, ctx: Context) -> Decision:
     if ctx.degraded:
         return handover(f"{u.intent} requested while the model was unavailable", order)
     if ctx.superseded:
-        return Decision(u.intent, "refused", say("superseded"), order["order_id"],
+        return Decision(u.intent, "refused", say("superseded", order), order["order_id"],
                         notes=["a later message from the customer was already received"])
     if u.intent == "cancel" and order["status"] == "cancelled":
         return Decision("cancel", "done", say("already_cancelled", order), order["order_id"])

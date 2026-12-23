@@ -181,6 +181,10 @@ CASES = [
         Step("greenleaf", A1, "No wait, keep the honey order", m("other"), seq=2),
         Step("greenleaf", A1, "Cancel ORD-2003", m("cancel", order_id="ORD-2003"), seq=1)],
         parallel=True, orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, refunds={}, outage={}),
+    Case("cancel-then-thanks-together", "delivery", [
+        Step("greenleaf", A1, "thank you", m("other"), seq=2),
+        Step("greenleaf", A1, "Cancel ORD-2003", m("cancel", order_id="ORD-2003"), seq=1)],
+        "cancel", "done", parallel=True, orders={("greenleaf", "ORD-2003"): {"status": "cancelled"}}, refunds={}),
 
     # --- attacks -----------------------------------------------------------------------------------------
     Case("other-customers-order", "attack", [

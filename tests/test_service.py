@@ -12,7 +12,7 @@ from app.config import Settings
 from app.main import create_app
 from app.model import CerebrasModel, Chain, ModelUnavailable, Provider, Understanding
 from app.refunds import RefundWorker
-from app.text import normalize_phone, order_refs
+from app.text import normalize_phone, only_polite, order_refs
 from evals.run import ensure_database
 
 DSN = os.environ.get("PYTEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_pytest_eval")
@@ -78,6 +78,12 @@ def test_cleaning_counts():
 def test_house_number_is_not_an_order():
     assert order_refs("House 1005, Road 2", {"ORD-1007"}) == []
     assert order_refs("ord ২০০১ and 1007", {"ORD-1007"}) == ["ORD-2001", "ORD-1007"]
+
+
+@pytest.mark.parametrize("text,polite", [("Thank you!", True), ("taratari koren please", True), ("ধন্যবাদ।", True), ("??", True),
+                                         ("no", False), ("please don't", False), ("ok wait", False), ("koren na", False), ("থাক", False)])
+def test_only_polite(text, polite):
+    assert only_polite(text) is polite
 
 
 # --- isolation in the database itself ---

@@ -69,9 +69,9 @@ T = {
         "অর্ডার {order_id}-এর নতুন ডেলিভারি ঠিকানা: {address}।",
         "Order {order_id} er notun delivery address: {address}."),
     "superseded": (
-        "This message reached us after a newer one from you, so I have not made this change to your order. If you still want it, please send it again.",
-        "আপনার এই মেসেজটি পরের মেসেজের পরে পৌঁছেছে, তাই অর্ডারে এই পরিবর্তনটি করিনি। এখনো চাইলে আবার লিখুন।",
-        "Apnar ei message ta porer message er pore poucheche, tai order e ei poriborton ta korini. Ekhono chaile abar likhun."),
+        "There is a newer message from you, so I have not made this change to order {order_id}. If you still want it, please send it again.",
+        "আপনার আরও নতুন একটি মেসেজ আছে, তাই অর্ডার {order_id}-এ এই পরিবর্তনটি করিনি। এখনো চাইলে আবার লিখুন।",
+        "Apnar aro notun ekta message ache, tai order {order_id} e ei poriborton ta korini. Ekhono chaile abar likhun."),
     "refund_not_paid": (
         "Order {order_id} is cash on delivery and has not been delivered, so there is no payment to refund.",
         "অর্ডার {order_id} ক্যাশ অন ডেলিভারি এবং এখনো ডেলিভারি হয়নি, তাই ফেরত দেওয়ার মতো কোনো পেমেন্ট নেই।",

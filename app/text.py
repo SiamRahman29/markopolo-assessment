@@ -45,6 +45,16 @@ def negated(text: str) -> bool:
     return bool(_NEGATED.search(text.replace("\u2019", "'")))
 
 
+_POLITE = set("""please pls plz thanks thank you thx ok okay fast quick quickly urgent asap hi hello sir madam vai bhai apu
+    taratari koren korun den din dhonnobad joldi ektu 🙏 👍 দয়া করে প্লিজ ধন্যবাদ তাড়াতাড়ি জলদি একটু করুন করেন দিন আচ্ছা ভাই আপু""".split())
+
+
+def only_polite(text: str) -> bool:
+    """Nothing but "please", "thank you" and the like, so it cannot take back an earlier request.
+    Any unknown word makes this false, and the earlier request then waits for the customer."""
+    return all(word in _POLITE for word in re.findall(r"[^\s.,!?।]+", text.lower()))
+
+
 def has_bangla(text: str) -> bool:
     return bool(re.search(r"[\u0980-\u09FF]", text))
 

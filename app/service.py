@@ -16,7 +16,7 @@ from .engine import Context, Decision, decide
 from .model import ModelUnavailable, Understanding, understand_by_rules
 from .policies import policy_at, seed
 from .replies import render
-from .text import has_bangla, normalize_phone
+from .text import has_bangla, normalize_phone, only_polite
 
 log = logging.getLogger("support")
 MAX_MODEL_CHARS = 2000
@@ -228,12 +228,13 @@ class Service:
             auto_total = (await (await c.execute(
                 """SELECT coalesce(sum(amount_bdt), 0) AS bdt FROM refunds
                    WHERE decided_by = 'policy-engine' AND created_at > now() - interval '30 days'""")).fetchone())["bdt"]
-            later = await (await c.execute("SELECT 1 FROM events WHERE seq > %s LIMIT 1", (e.seq,))).fetchone()
+            later = await (await c.execute("SELECT body FROM events WHERE seq > %s", (e.seq,))).fetchall()
+            superseded = any(not only_polite(x["body"]) for x in later)
             policy = snap["policy"]
             d = decide(u, Context(
                 tenant=e.tenant, text=e.text, sent_at=e.sent_at, history=[h["body"] for h in snap["history"]],
                 orders=snap["orders"], refunds=refunds, policy_body=policy["body"], rules=policy["rules"],
-                superseded=later is not None, degraded=by == "rules",
+                superseded=superseded, degraded=by == "rules",
                 auto_refunded_bdt=auto_total))
             if attempt > GIVE_UP_AFTER:
                 d = Decision("handover", "queued", render("handover", u.language),
@@ -253,7 +254,7 @@ class Service:
                    VALUES (%s, 'policy-engine', %s, %s, %s, %s, %s, %s, %s)""",
                 (e.tenant, f"reply.{d.action}", e.event_id, d.order_id, refund_id, policy["version"],
                  Jsonb({"text": e.text, "seq": e.seq, "sent_at": e.sent_at, "understood_by": usage,
-                        "understanding": u.model_dump(), "order_before": order, "superseded": later is not None}),
+                        "understanding": u.model_dump(), "order_before": order, "superseded": superseded}),
                  Jsonb({"status": d.status, "reply": d.reply, "change": d.change, "refund": d.refund,
                         "handover": d.handover, "notes": d.notes})))
             await c.execute(
