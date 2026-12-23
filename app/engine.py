@@ -28,6 +28,7 @@ class Context:
     rules: Rules
     superseded: bool = False           # a message the customer sent later has already reached us
     degraded: bool = False             # the form came from keywords, not the model
+    auto_refunded_bdt: int = 0         # sent to this customer without a human in the last 30 days
 
 
 @dataclass
@@ -207,7 +208,8 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
         if not rules.damaged or reason not in rules.damaged.reasons:
             return handover(f"policy does not cover a refund for: {reason}", order)
         window = rules.damaged.window_hours and in_window(timedelta(hours=rules.damaged.window_hours))
-        return _finish(approval, notes, order, reason, window, rules.damaged.photo_required, say)
+        return _finish(approval, notes, order, reason, window, rules.damaged.photo_required, say,
+                       ctx.auto_refunded_bdt)
     if reason == "dead_on_arrival" and rules.returns:
         return approval(reason, "have the unit checked", in_window(timedelta(days=rules.returns.window_days))
                         or "inside the return window")
@@ -234,14 +236,17 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
         days = rules.returns.sale_window_days
         notes.append("sale item")
     # Days are counted as calendar days, so the last day counts in full.
-    return _finish(approval, notes, order, reason, in_window(timedelta(days=days + 1)), False, say)
+    return _finish(approval, notes, order, reason, in_window(timedelta(days=days + 1)), False, say,
+                   ctx.auto_refunded_bdt)
 
 
-def _finish(approval, notes, order, reason, window_doubt, photo, say) -> Decision:
+def _finish(approval, notes, order, reason, window_doubt, photo, say, already) -> Decision:
     if window_doubt:
         notes.append(window_doubt)
     if order["total_bdt"] > AUTO_REFUND_LIMIT_BDT:
         notes.append(f"above BDT {AUTO_REFUND_LIMIT_BDT}")
+    elif already + order["total_bdt"] > AUTO_REFUND_LIMIT_BDT:
+        notes.append(f"BDT {already} was already refunded automatically to this customer in 30 days")
     if notes or photo:
         return approval(reason, photo=photo)
     return Decision("refund", "queued", say("refund_auto", order), order["order_id"],

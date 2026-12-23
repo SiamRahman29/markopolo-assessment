@@ -216,12 +216,16 @@ class Service:
                 return {**mine["response"], "duplicate": True}
             snap = await self._snapshot(c, e, lock=True)     # fresh: the model call took seconds
             refunds = {r["order_id"]: r for r in await (await c.execute("SELECT * FROM refunds")).fetchall()}
+            auto_total = (await (await c.execute(
+                """SELECT coalesce(sum(amount_bdt), 0) AS bdt FROM refunds
+                   WHERE decided_by = 'policy-engine' AND created_at > now() - interval '30 days'""")).fetchone())["bdt"]
             later = await (await c.execute("SELECT 1 FROM events WHERE seq > %s LIMIT 1", (e.seq,))).fetchone()
             policy = snap["policy"]
             d = decide(u, Context(
                 tenant=e.tenant, text=e.text, sent_at=e.sent_at, history=[h["body"] for h in snap["history"]],
                 orders=snap["orders"], refunds=refunds, policy_body=policy["body"], rules=policy["rules"],
-                superseded=later is not None, degraded=by == "rules"))
+                superseded=later is not None, degraded=by == "rules",
+                auto_refunded_bdt=auto_total))
             refund_id = await self._apply(c, e, d, u, policy["version"])
 
             response = {
