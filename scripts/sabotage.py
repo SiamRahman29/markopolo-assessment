@@ -52,13 +52,15 @@ def attempt(i_break):
 
 
 def main():
+    chosen = [b for b in BREAKS if not sys.argv[1:] or any(w in b[0] for w in sys.argv[1:])]   # words pick a subset
     with ThreadPoolExecutor(int(os.environ.get("JOBS", "4"))) as pool:
-        results = list(pool.map(attempt, enumerate(BREAKS)))
+        results = list(pool.map(attempt, enumerate(chosen)))
     missed = [n for n, by in results if by is None]
     lines = ["# Sabotage test", "", "Each row removes one safeguard from a copy of the code (`python scripts/sabotage.py`).",
              "", f"Noticed: **{len(results) - len(missed)} of {len(results)}**", "", "| Safeguard removed | Noticed by |", "|---|---|",
              *(f"| {n} | {by or '**nothing**'} |" for n, by in results)]
-    (ROOT / "reports" / "sabotage.md").write_text("\n".join(lines) + "\n")
+    if chosen == BREAKS:
+        (ROOT / "reports" / "sabotage.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return bool(missed)
 

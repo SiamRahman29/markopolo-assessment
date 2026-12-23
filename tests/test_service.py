@@ -147,6 +147,22 @@ def test_approval_rules():
     run(t)
 
 
+def test_small_refunds_cannot_add_up_past_the_limit():
+    async def t(app, client):
+        async with app.state.db.system() as c:
+            await c.execute("""INSERT INTO orders (tenant, order_id, phone, item, qty, total_bdt, order_date, status, payment)
+                               VALUES ('aurora', 'ORD-3001', '+8801711000002', 'Scarf', 1, 551, '2026-12-19', 'delivered', 'card'),
+                                      ('aurora', 'ORD-3002', '+8801711000002', 'Belt', 1, 550, '2026-12-19', 'delivered', 'card')""")
+        got = []
+        for seq, order in enumerate(("ORD-2002", "ORD-3001", "ORD-3002"), 1):     # 1,450 then 551 (2,001) then 550 (2,000)
+            app.state.service.model.result = dict(language="en", intent="refund", order_id=order,
+                                                  refund_reason="changed_mind", condition_confirmed=True)
+            r = await client.post("/webhook", json=ev(f"refund {order}", phone="01711000002", seq=seq))
+            got.append(r.json()["action"]["status"])
+        assert got == ["queued", "pending_approval", "queued"]
+    run(t)
+
+
 def test_policy_takes_effect_by_date_without_restart():
     async def t(app, client):
         rules = {"cancel": {"allowed_statuses": ["placed"]}}
@@ -215,7 +231,7 @@ class Broken(Provider):
 
 
 def backup(answer, status=200):
-    m = CerebrasModel("gpt-oss-120b", 1, "http://b", "k")
+    m = CerebrasModel("qwen-3.8-27b", 1, "http://b", "k")
     m._http = httpx2.AsyncClient(base_url="http://b", transport=httpx2.MockTransport(lambda r: httpx2.Response(status, json=answer)))
     return m
 
@@ -231,7 +247,7 @@ def test_second_provider_takes_over_and_breaker_opens():
         chain = Chain(first, backup(reply(form)))
         for _ in range(8):
             u, usage = await chain.understand({"new_message": "x"})
-            assert u.intent == "human" and usage["model"] == "gpt-oss-120b" and usage["cost_usd"] > 0
+            assert u.intent == "human" and usage["model"] == "qwen-3.8-27b" and usage["cost_usd"] > 0
         assert first.calls == 5       # then the breaker stops wasting the customer's time
     asyncio.run(go())
 

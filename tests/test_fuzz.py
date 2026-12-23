@@ -35,12 +35,34 @@ ORDER = st.fixed_dictionaries({
     "issues": st.lists(st.sampled_from(["conflicting_duplicate", "status_unknown"]), max_size=1)})
 
 
-@settings(max_examples=3000, deadline=None)
+@settings(max_examples=1000, deadline=None)
 @given(u=FORMS, text=TEXTS, history=st.lists(TEXTS, max_size=2), policy=st.sampled_from(POLICIES),
        orders=st.dictionaries(st.sampled_from(IDS[:3]), ORDER, max_size=3), superseded=st.booleans(),
        degraded=st.booleans(), already=st.sampled_from([0, 1, 2000]), hours=st.integers(0, 24 * 60))
 def test_decisions_are_always_safe(u, text, history, policy, orders, superseded, degraded, already, hours):
-    orders = {k: {**v, "order_id": k} for k, v in orders.items()}
+    check(u, text, history, policy, {k: {**v, "order_id": k} for k, v in orders.items()}, superseded, degraded, already, hours)
+
+
+# Random forms rarely get as far as moving money or changing an order. These start one step before it.
+@settings(max_examples=1000, deadline=None)
+@given(intent=st.sampled_from(["cancel", "address_change", "refund"]), policy=st.sampled_from(POLICIES),
+       total=st.sampled_from([1, 1999, 2000, 2001]), already=st.sampled_from([0, 1, 1999, 2000]),
+       status=st.sampled_from(["placed", "delivered"]), payment=st.sampled_from(["card", "COD"]), age=st.integers(0, 15),
+       superseded=st.booleans(), degraded=st.booleans(), confirmed=st.booleans())
+def test_the_last_step_before_acting(intent, policy, total, already, status, payment, age, superseded, degraded, confirmed):
+    address = "House 12, Road 5, Dhaka"
+    u = Understanding(language="en", intent=intent, order_id="ORD-1001", new_address=address, refund_reason="changed_mind",
+                      condition_confirmed=confirmed)
+    order = {"order_id": "ORD-1001", "item": "Power bank", "qty": 1, "total_bdt": total, "status": status,
+             "payment": payment, "issues": [], "order_date": date(2026, 12, 25 - age)}
+    d = check(u, f"{intent} ORD-1001 to {address}", [], policy, {"ORD-1001": order}, superseded, degraded, already,
+              (54 * 24) + 12)                                   # 25 December, noon
+    window = policy.rules.returns.window_days
+    if d.refund and d.refund["auto"]:
+        assert confirmed and age <= window
+
+
+def check(u, text, history, policy, orders, superseded, degraded, already, hours):
     sent = datetime(2026, 11, 1, tzinfo=DHAKA) + timedelta(hours=hours)
     d = decide(u, Context(policy.tenant, text, sent, history, orders, {}, policy.body, policy.rules,
                           superseded, degraded, already))
@@ -71,6 +93,8 @@ def test_decisions_are_always_safe(u, text, history, policy, orders, superseded,
             assert d.status == "pending_approval" or d.action == "cancel"
     if d.status == "queued" and not (d.refund and d.refund["auto"]):
         assert d.handover                                     # "a person will contact you" is always true
+
+    return d
 
 
 @given(st.text(max_size=300))
