@@ -211,6 +211,9 @@ def test_policy_upload_rejects_mistakes():
         assert (await post(rules={"answers": {"returns": {**text, "en": "Return within 41 days."}}})).status_code == 422
         assert (await post(rules={"answers": {"returns": {**text, "bn": "ফেরত দিন।"}}})).status_code == 422
         assert (await post(rules={"refund_everything": True})).status_code == 422
+        # "5-7 working days" does not make a 7-day return window right.
+        assert (await post(body="- Returns within 3 days. Refunds take 5-7 working days.",
+                           rules={"returns": {"window_days": 7}, "answers": {}})).status_code == 422
     run(t)
 
 

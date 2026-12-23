@@ -24,6 +24,12 @@ def numbers(s: str) -> set[str]:
     return set(re.findall(r"\d+", latin_digits(s).replace(",", "")))
 
 
+def windows(s: str, unit: str) -> set[int]:
+    """The time limits a text states: "within 7 days" is one, "5-7 working days" is not."""
+    words = {"days": "days?|din|দিন", "hours": "hours?|ghonta|ঘণ্টা|ঘন্টা"}[unit]
+    return {int(n) for n in re.findall(rf"(?<![\d–-])(\d+)[\s-]*(?:{words})", latin_digits(s), re.I)}
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -87,10 +93,11 @@ class PolicyIn(Strict):
                 raise ValueError(f"answers.{topic} contains numbers that are not in the policy: {sorted(extra)}")
             if len({frozenset(v) for v in versions.values()}) > 1:
                 raise ValueError(f"answers.{topic} gives different numbers in different languages")
-        windows = [r.returns.window_days, r.returns.sale_window_days] if r.returns and r.returns.accepted else []
-        windows += [r.damaged.window_hours] if r.damaged else []
-        if missing := {str(w) for w in windows if w is not None} - in_body:
-            raise ValueError(f"rules contain windows that are not in the policy text: {sorted(missing)}")
+        days = {r.returns.window_days, r.returns.sale_window_days} if r.returns and r.returns.accepted else set()
+        hours = {r.damaged.window_hours} if r.damaged else set()
+        for unit, used in (("days", days), ("hours", hours)):
+            if missing := used - {None} - windows(self.body, unit):
+                raise ValueError(f"rules contain windows that the policy text does not state in {unit}: {sorted(missing)}")
         return self
 
 
