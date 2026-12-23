@@ -1,0 +1,30 @@
+{
+  "tenant": "greenleaf",
+  "effective_from": "2026-09-01T00:00:00+06:00",
+  "body": "# GreenLeaf Grocery - Customer Policy\n- Food items cannot be returned. Damaged or expired items are refunded if reported within 24 hours.\n- Delivery: 2-3 days in Dhaka, 4-6 days outside Dhaka.\n- COD orders can be cancelled any time before delivery.\n",
+  "rules": {
+    "cancel": {
+      "allowed_statuses": [
+        "placed",
+        "packed",
+        "shipped"
+      ],
+      "cod_only": true
+    },
+    "returns": {
+      "accepted": false
+    },
+    "damaged": {
+      "reasons": [
+        "damaged",
+        "expired"
+      ],
+      "window_hours": 24
+    },
+    "delivery_note": {
+      "en": "Delivery takes 2-3 days in Dhaka and 4-6 days outside Dhaka.",
+      "bn": "ডেলিভারিতে ঢাকায় ২-৩ দিন এবং ঢাকার বাইরে ৪-৬ দিন সময় লাগে।",
+      "banglish": "Delivery te Dhaka te 2-3 din ar Dhaka r baire 4-6 din lage."
+    }
+  }
+}

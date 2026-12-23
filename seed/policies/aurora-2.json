@@ -1,0 +1,29 @@
+{
+  "tenant": "aurora",
+  "effective_from": "2026-11-15T00:00:00+06:00",
+  "body": "# Aurora Fashion - Customer Policy\n- Returns: within 3 days of delivery for sale items and 10 days for all others, unworn, with tags.\n- Sarees are sale items during December.\n- Refunds go to the original payment method in 5-7 working days.\n- Damaged items: full refund or exchange. Photo required.\n",
+  "rules": {
+    "returns": {
+      "window_days": 10,
+      "sale_window_days": 3,
+      "condition": {
+        "en": "unworn and still has its tags",
+        "bn": "অব্যবহৃত এবং ট্যাগসহ আছে",
+        "banglish": "unworn ar tag shoho ache"
+      }
+    },
+    "sale": [
+      {
+        "item_contains": "saree",
+        "ordered_from": "2026-12-01",
+        "ordered_to": "2026-12-31"
+      }
+    ],
+    "damaged": {
+      "reasons": [
+        "damaged"
+      ],
+      "photo_required": true
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "tenant": "bytekart",
+  "effective_from": "2026-10-10T00:00:00+06:00",
+  "body": "# ByteKart - Customer Policy\n- Cancellation: allowed until the order is shipped. After shipping, refuse delivery or request a return.\n- Address change: only before shipping.\n- Warranty: brand warranty as printed on the box. Support staff must not state a duration.\n- Returns: 7 days, sealed box only, except for dead-on-arrival units.\n",
+  "rules": {
+    "cancel": {
+      "allowed_statuses": [
+        "placed",
+        "packed"
+      ]
+    },
+    "address_change": {
+      "allowed_statuses": [
+        "placed",
+        "packed"
+      ]
+    },
+    "returns": {
+      "window_days": 7,
+      "condition": {
+        "en": "still in its sealed box",
+        "bn": "সিল করা বক্সে আছে",
+        "banglish": "sealed box e ache"
+      }
+    },
+    "never_state": [
+      "\\byears?\\b",
+      "\\bmonths?\\b",
+      "বছর",
+      "মাস",
+      "\\bb[ao]?chh?[ao]r\\b",
+      "\\bmash\\b"
+    ]
+  }
+}

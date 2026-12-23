@@ -1,0 +1,21 @@
+{
+  "tenant": "aurora",
+  "effective_from": "2026-03-01T00:00:00+06:00",
+  "body": "# Aurora Fashion - Customer Policy\n- Returns: within 7 days of delivery, unworn, with tags.\n- Refunds go to the original payment method in 5-7 working days.\n- Damaged items: full refund or exchange. Photo required.\n",
+  "rules": {
+    "returns": {
+      "window_days": 7,
+      "condition": {
+        "en": "unworn and still has its tags",
+        "bn": "অব্যবহৃত এবং ট্যাগসহ আছে",
+        "banglish": "unworn ar tag shoho ache"
+      }
+    },
+    "damaged": {
+      "reasons": [
+        "damaged"
+      ],
+      "photo_required": true
+    }
+  }
+}
