@@ -85,9 +85,9 @@ T = {
         "অর্ডার {order_id}-এর পণ্যটি {condition} কি না নিশ্চিত করুন। এরপর রিফান্ডের কাজ এগোবে।",
         "Order {order_id} er item ta {condition} kina confirm korun. Tarpor refund er kaj egobe."),
     "refund_not_returnable": (
-        "Food items cannot be returned, so I cannot refund order {order_id}. If the item was damaged or expired, please tell me.",
-        "খাদ্যপণ্য ফেরত নেওয়া হয় না, তাই অর্ডার {order_id} রিফান্ড করা যাচ্ছে না। পণ্যটি নষ্ট বা মেয়াদোত্তীর্ণ হলে জানান।",
-        "Food item ferot neya hoy na, tai order {order_id} refund kora jacche na. Item nosto ba expired hole janan."),
+        "Our policy does not allow returns for this item, so I cannot refund order {order_id}. If it arrived damaged or expired, please tell me.",
+        "আমাদের নীতিমালায় এই পণ্য ফেরত নেওয়া হয় না, তাই অর্ডার {order_id} রিফান্ড করা যাচ্ছে না। পণ্যটি নষ্ট বা মেয়াদোত্তীর্ণ হলে জানান।",
+        "Amader policy te ei item ferot neya hoy na, tai order {order_id} refund kora jacche na. Item nosto ba expired hole janan."),
     "refund_auto": (
         "Your refund of {amount} for order {order_id} is approved and is being sent. We will message you when it is complete.",
         "অর্ডার {order_id}-এর {amount} রিফান্ড অনুমোদিত হয়েছে এবং পাঠানো হচ্ছে। সম্পন্ন হলে আপনাকে জানানো হবে।",

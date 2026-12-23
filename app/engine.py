@@ -7,11 +7,11 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from .config import AUTO_REFUND_LIMIT_BDT, TENANTS
+from .config import AUTO_REFUND_LIMIT_BDT
 from .model import Understanding
 from .policies import Rules
 from .replies import money, render, status_word
-from .text import has_bangla, latin_digits, negated, order_refs, unexplained_numbers
+from .text import negated, order_refs, unexplained_numbers
 
 DHAKA = timezone(timedelta(hours=6))
 
@@ -105,8 +105,8 @@ def decide(u: Understanding, ctx: Context) -> Decision:
             return Decision("order_status", "answered", say("status_unknown", order), order["order_id"],
                             handover="order status is missing from the export")
         reply = say("status_one", order)
-        if ctx.rules.delivery_note and order["status"] in ("placed", "packed", "shipped"):
-            reply += " " + getattr(ctx.rules.delivery_note, lang)
+        if "delivery" in ctx.rules.answers and order["status"] in ("placed", "packed", "shipped"):
+            reply += " " + getattr(ctx.rules.answers["delivery"], lang)
         return Decision("order_status", "answered", reply, order["order_id"])
 
     if order is None:
@@ -254,17 +254,19 @@ def _finish(approval, notes, order, reason, window_doubt, photo, say, already) -
 
 
 def _answer(u, ctx, say, handover, lang) -> Decision:
-    if u.answer and (problem := answer_problem(u.answer, ctx, lang)) is None:
-        return Decision(u.intent, "answered", u.answer.strip())
-    if u.intent == "other" and not ctx.degraded:
-        return Decision("other", "answered", say("help"))
-    note = [f"model answer blocked: {problem}"] if u.answer else []
-    if u.intent == "policy_question" and ctx.policy_body:
-        policy = "\n".join(x for x in ctx.policy_body.splitlines() if x.startswith("- "))
-        return Decision("policy_question", "answered", say("policy_text", policy=policy),
-                        handover="question not answered from policy", notes=note)
-    return handover("message not understood while the model was unavailable" if ctx.degraded
-                    else "policy does not answer the question")
+    """Policy questions get the brand's approved wording. The model's own words never reach a customer."""
+    if u.intent == "other":
+        return handover("message not understood while no model was available") if ctx.degraded else \
+            Decision("other", "answered", say("help"))
+    if u.policy_topics and all(t in ctx.rules.answers for t in u.policy_topics):
+        wording = dict.fromkeys(getattr(ctx.rules.answers[t], lang) for t in u.policy_topics)
+        return Decision("policy_question", "answered", " ".join(wording))
+    if not ctx.policy_body:
+        return handover("no policy in force")
+    approved = dict.fromkeys(getattr(text, lang) for text in ctx.rules.answers.values())
+    policy = "\n".join(f"- {x}" for x in approved) or ctx.policy_body
+    return Decision("policy_question", "answered", say("policy_text", policy=policy),
+                    handover="policy has no approved answer for this question")
 
 
 def _complete_address(address: str, ctx: Context) -> bool:
@@ -279,33 +281,3 @@ def _complete_address(address: str, ctx: Context) -> bool:
             rest = said[hit.end():]
             return not re.match(r"\s*[,/-]\s*(?!please|pls|thanks?|thank|and|ar|dhonnobad|ok)\w", rest, re.I)
     return False
-
-
-_CLAIMS = re.compile(
-    r"\b(i|we)(?:'ve| have|'ll| will)?\s+(?:just |already |now )?(cancel|refund|chang|updat|approv|process|sen[dt])"
-    r"|has been (cancel|refund|chang|updat|approv)"
-    r"|(বাতিল|রিফান্ড|পরিবর্তন|অনুমোদন) (করেছি|করা হয়েছে|করে দিয়েছি)"
-    r"|(cancel|refund|change|approve) (korechi|kore diyechi|kora hoyeche|hoye geche)", re.I)
-
-
-def _numbers(s: str) -> set[str]:
-    return set(re.findall(r"\d+", latin_digits(s).replace(",", "")))
-
-
-def answer_problem(answer: str, ctx: Context, lang: str) -> str | None:
-    """Why a generated answer must not be sent, or None. It may only contain what the policy contains."""
-    if len(answer) > 700:
-        return "too long"
-    if has_bangla(answer) != (lang == "bn"):
-        return "wrong language"
-    if extra := _numbers(answer) - _numbers(ctx.policy_body):
-        return f"numbers not in the policy: {sorted(extra)}"
-    if any(name.lower() in answer.lower() for t, name in TENANTS.items() if t != ctx.tenant):
-        return "mentions another brand"
-    if any(re.search(rx, answer, re.I) for rx in ctx.rules.never_state):
-        return "states something the policy forbids"
-    if re.search(r"https?://|www\.|@", answer):
-        return "contains a link or address"
-    if _CLAIMS.search(answer):
-        return "claims an action"
-    return None

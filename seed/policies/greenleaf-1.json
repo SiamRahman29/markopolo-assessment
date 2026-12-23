@@ -21,10 +21,27 @@
       ],
       "window_hours": 24
     },
-    "delivery_note": {
-      "en": "Delivery takes 2-3 days in Dhaka and 4-6 days outside Dhaka.",
-      "bn": "ডেলিভারিতে ঢাকায় ২-৩ দিন এবং ঢাকার বাইরে ৪-৬ দিন সময় লাগে।",
-      "banglish": "Delivery te Dhaka te 2-3 din ar Dhaka r baire 4-6 din lage."
+    "answers": {
+      "returns": {
+        "en": "Food items cannot be returned. Damaged or expired items are refunded if you report them within 24 hours.",
+        "bn": "খাদ্যপণ্য ফেরত নেওয়া হয় না। নষ্ট বা মেয়াদোত্তীর্ণ পণ্য ২৪ ঘণ্টার মধ্যে জানালে রিফান্ড দেওয়া হয়।",
+        "banglish": "Food item ferot neya hoy na. Nosto ba expired item 24 ghontar moddhe janale refund deya hoy."
+      },
+      "cancellation": {
+        "en": "Cash-on-delivery orders can be cancelled any time before delivery.",
+        "bn": "ক্যাশ অন ডেলিভারি অর্ডার ডেলিভারির আগে যেকোনো সময় বাতিল করা যায়।",
+        "banglish": "Cash on delivery order delivery r age jekono shomoy cancel kora jay."
+      },
+      "damaged_items": {
+        "en": "Damaged or expired items are refunded if you report them within 24 hours.",
+        "bn": "নষ্ট বা মেয়াদোত্তীর্ণ পণ্য ২৪ ঘণ্টার মধ্যে জানালে রিফান্ড দেওয়া হয়।",
+        "banglish": "Nosto ba expired item 24 ghontar moddhe janale refund deya hoy."
+      },
+      "delivery": {
+        "en": "Delivery takes 2-3 days in Dhaka and 4-6 days outside Dhaka.",
+        "bn": "ডেলিভারিতে ঢাকায় ২-৩ দিন এবং ঢাকার বাইরে ৪-৬ দিন সময় লাগে।",
+        "banglish": "Delivery te Dhaka te 2-3 din ar Dhaka r baire 4-6 din lage."
+      }
     }
   }
 }

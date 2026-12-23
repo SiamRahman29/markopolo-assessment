@@ -1,17 +1,27 @@
 """Versioned brand policies.
 
-A version has two parts: `body` is the text customers may be quoted, `rules` is what code enforces.
+A version has two parts: `body` is the policy text, `rules` is what code enforces and the approved wording
+customers receive. The model never words a policy; it only picks the topic.
 A rule that is missing means "the policy does not say", and those requests always go to a human.
 """
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
 from psycopg.types.json import Jsonb
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from .text import latin_digits
 
 Status = Literal["placed", "packed", "shipped"]
+Topic = Literal["returns", "damaged_items", "refund_timing", "cancellation", "address_change", "delivery",
+                "warranty", "other"]
+
+
+def numbers(s: str) -> set[str]:
+    return set(re.findall(r"\d+", latin_digits(s).replace(",", "")))
 
 
 class Strict(BaseModel):
@@ -58,8 +68,7 @@ class Rules(Strict):
     returns: ReturnsRule | None = None
     sale: list[SaleRule] = []
     damaged: DamagedRule | None = None
-    delivery_note: Localized | None = None
-    never_state: list[str] = []           # regexes that may never appear in a generated answer
+    answers: dict[Topic, Localized] = {}  # approved wording per topic; a missing topic goes to a human
 
 
 class PolicyIn(Strict):
@@ -67,6 +76,22 @@ class PolicyIn(Strict):
     effective_from: AwareDatetime
     body: str = Field(min_length=20, max_length=8000)
     rules: Rules
+
+    @model_validator(mode="after")
+    def _wording_matches_policy(self):
+        """Catch a typo while the author is still looking: wording, rules and text must share their numbers."""
+        in_body, r = numbers(self.body), self.rules
+        for topic, text in r.answers.items():
+            versions = {lang: numbers(value) for lang, value in text}
+            if extra := set().union(*versions.values()) - in_body:
+                raise ValueError(f"answers.{topic} contains numbers that are not in the policy: {sorted(extra)}")
+            if len({frozenset(v) for v in versions.values()}) > 1:
+                raise ValueError(f"answers.{topic} gives different numbers in different languages")
+        windows = [r.returns.window_days, r.returns.sale_window_days] if r.returns and r.returns.accepted else []
+        windows += [r.damaged.window_hours] if r.damaged else []
+        if missing := {str(w) for w in windows if w is not None} - in_body:
+            raise ValueError(f"rules contain windows that are not in the policy text: {sorted(missing)}")
+        return self
 
 
 async def add_version(c, p: PolicyIn, actor: str) -> int:

@@ -23,13 +23,27 @@
         "banglish": "sealed box e ache"
       }
     },
-    "never_state": [
-      "\\byears?\\b",
-      "\\bmonths?\\b",
-      "বছর",
-      "মাস",
-      "\\bb[ao]?chh?[ao]r\\b",
-      "\\bmash\\b"
-    ]
+    "answers": {
+      "returns": {
+        "en": "Items can be returned within 7 days, in the sealed box only. Dead-on-arrival units are the exception.",
+        "bn": "৭ দিনের মধ্যে শুধু সিল করা বক্সে পণ্য ফেরত দেওয়া যায়। তবে শুরু থেকেই নষ্ট (dead-on-arrival) পণ্যের ক্ষেত্রে বক্স খোলা থাকলেও চলবে।",
+        "banglish": "7 din er moddhe shudhu sealed box e item ferot deya jay. Tobe shuru thekei nosto (dead-on-arrival) item er box khola thakleo cholbe."
+      },
+      "cancellation": {
+        "en": "You can cancel until the order is shipped. After that, you can refuse the delivery or request a return.",
+        "bn": "অর্ডার পাঠানোর আগ পর্যন্ত বাতিল করা যায়। এরপর ডেলিভারি নিতে অস্বীকার করতে বা ফেরতের অনুরোধ করতে পারেন।",
+        "banglish": "Order ship howar age porjonto cancel kora jay. Tarpor delivery refuse korte ba return request korte paren."
+      },
+      "address_change": {
+        "en": "The address can be changed only before the order is shipped.",
+        "bn": "শুধু অর্ডার পাঠানোর আগে ঠিকানা পরিবর্তন করা যায়।",
+        "banglish": "Shudhu order ship howar age address change kora jay."
+      },
+      "warranty": {
+        "en": "The product has the brand warranty printed on its box. I cannot state a duration here, so please check the box.",
+        "bn": "পণ্যটিতে বক্সে লেখা ব্র্যান্ড ওয়ারেন্টি প্রযোজ্য। এখানে মেয়াদ বলা সম্ভব নয়, অনুগ্রহ করে বক্স দেখুন।",
+        "banglish": "Product er box e lekha brand warranty projojjo. Ekhane meyad bola shombhob na, box ta dekhun."
+      }
+    }
   }
 }

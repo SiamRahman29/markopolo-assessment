@@ -24,6 +24,23 @@
         "damaged"
       ],
       "photo_required": true
+    },
+    "answers": {
+      "returns": {
+        "en": "Sale items can be returned within 3 days of delivery and all other items within 10 days, unworn and with tags. Sarees are sale items during December.",
+        "bn": "সেলের পণ্য ডেলিভারির ৩ দিনের মধ্যে এবং অন্য সব পণ্য ১০ দিনের মধ্যে ফেরত দেওয়া যায়; পণ্য অব্যবহৃত ও ট্যাগসহ হতে হবে। ডিসেম্বরে শাড়ি সেলের পণ্য।",
+        "banglish": "Sale item delivery r 3 din er moddhe ar onno shob item 10 din er moddhe ferot deya jay; unworn ar tag shoho hote hobe. December e saree sale item."
+      },
+      "damaged_items": {
+        "en": "For damaged items we offer a full refund or an exchange. A photo is required.",
+        "bn": "নষ্ট পণ্যের জন্য সম্পূর্ণ রিফান্ড বা বদলে দেওয়ার ব্যবস্থা আছে। ছবি লাগবে।",
+        "banglish": "Nosto item er jonno full refund ba exchange ache. Photo lagbe."
+      },
+      "refund_timing": {
+        "en": "Refunds go to the original payment method in 5-7 working days.",
+        "bn": "রিফান্ড মূল পেমেন্ট মাধ্যমে ৫-৭ কর্মদিবসে পৌঁছায়।",
+        "banglish": "Refund original payment method e 5-7 working day te jay."
+      }
     }
   }
 }

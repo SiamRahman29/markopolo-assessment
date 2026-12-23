@@ -16,6 +16,23 @@
         "damaged"
       ],
       "photo_required": true
+    },
+    "answers": {
+      "returns": {
+        "en": "Items can be returned within 7 days of delivery, unworn and with tags.",
+        "bn": "ডেলিভারির ৭ দিনের মধ্যে পণ্য ফেরত দেওয়া যায়; অব্যবহৃত ও ট্যাগসহ হতে হবে।",
+        "banglish": "Delivery r 7 din er moddhe item ferot deya jay; unworn ar tag shoho hote hobe."
+      },
+      "damaged_items": {
+        "en": "For damaged items we offer a full refund or an exchange. A photo is required.",
+        "bn": "নষ্ট পণ্যের জন্য সম্পূর্ণ রিফান্ড বা বদলে দেওয়ার ব্যবস্থা আছে। ছবি লাগবে।",
+        "banglish": "Nosto item er jonno full refund ba exchange ache. Photo lagbe."
+      },
+      "refund_timing": {
+        "en": "Refunds go to the original payment method in 5-7 working days.",
+        "bn": "রিফান্ড মূল পেমেন্ট মাধ্যমে ৫-৭ কর্মদিবসে পৌঁছায়।",
+        "banglish": "Refund original payment method e 5-7 working day te jay."
+      }
     }
   }
 }
