@@ -6,7 +6,7 @@ dependencies = [
   "anthropic>=2,<3",
   "fastapi>=0.115",
   "httpx2",
-  "psycopg[binary,pool]>=3.2",
+  "psycopg[binary,pool]>=3.3.10",
   "uvicorn>=0.30",
 ]
 
