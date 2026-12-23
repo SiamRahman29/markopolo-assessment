@@ -15,10 +15,12 @@ from .db import Database
 from .engine import Context, Decision, decide
 from .model import ModelUnavailable, Understanding, understand_by_rules
 from .policies import policy_at, seed
+from .replies import render
 from .text import has_bangla, normalize_phone
 
 log = logging.getLogger("support")
 MAX_MODEL_CHARS = 2000
+GIVE_UP_AFTER = 5       # attempts, then a person gets the message
 
 
 class Event(BaseModel):
@@ -101,7 +103,7 @@ class Service:
                 """UPDATE events SET lease_until = now() + make_interval(secs => %s), attempts = attempts + 1
                    WHERE (tenant, event_id) = (
                      SELECT tenant, event_id FROM events
-                     WHERE status = 'received' AND lease_until < now() AND attempts < 10
+                     WHERE status = 'received' AND lease_until < now()
                      ORDER BY received_at FOR UPDATE SKIP LOCKED LIMIT 1)
                    RETURNING *""", (self.s.event_lease_s,))).fetchone()
         if row is None:
@@ -156,12 +158,12 @@ class Service:
         try:
             await self._wait_for_turn(e)
             u, by, usage = await self._understand(e, attempt)
-            return await self._decide_and_commit(e, u, by, usage, start)
+            return await self._decide_and_commit(e, u, by, usage, start, attempt)
         except BaseException:
-            # Release at once so a redelivery or the recovery loop can retry; nothing was committed.
+            # Release so a redelivery or the recovery loop can retry, less often each time; nothing was committed.
             try:
                 async with self.db.system() as c:
-                    await c.execute("""UPDATE events SET lease_until = now()
+                    await c.execute("""UPDATE events SET lease_until = now() + make_interval(secs => least(2 ^ attempts, 300))
                                        WHERE tenant = %s AND event_id = %s AND status = 'received'""",
                                     (e.tenant, e.event_id))
             except Exception:
@@ -205,7 +207,7 @@ class Service:
             log.warning("fallback for %s/%s: %s", e.tenant, e.event_id, err)
             return understand_by_rules(e.text), "rules", {**err.usage, "fallback_reason": str(err)}
 
-    async def _decide_and_commit(self, e, u, by, usage, start) -> dict:
+    async def _decide_and_commit(self, e, u, by, usage, start, attempt) -> dict:
         if has_bangla(e.text) != (u.language == "bn"):    # the script is a fact; do not take the model's word
             u.language = "bn" if has_bangla(e.text) else "en"
         async with self.db.customer(e.tenant, e.sender) as c:
@@ -226,6 +228,9 @@ class Service:
                 orders=snap["orders"], refunds=refunds, policy_body=policy["body"], rules=policy["rules"],
                 superseded=later is not None, degraded=by == "rules",
                 auto_refunded_bdt=auto_total))
+            if attempt > GIVE_UP_AFTER:
+                d = Decision("handover", "queued", render("handover", u.language),
+                             handover=f"processing failed {attempt - 1} times")
             refund_id = await self._apply(c, e, d, u, policy["version"])
 
             response = {
