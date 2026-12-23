@@ -347,6 +347,41 @@ def test_crash_at_every_step_pays_exactly_once(point, monkeypatch):
     run(t)
 
 
+def test_second_worker_sending_during_a_slow_attempt_pays_once():
+    """The December incident: the first request is still running, so a look-up finds nothing and both workers send."""
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        await client.post(f"/api/refunds/{rid}/approve", json={"photo_checked": True}, headers=auth("all"))
+        paid, sent = {}, []
+        first_is_sending, let_first_finish = asyncio.Event(), asyncio.Event()
+
+        async def provider(req):
+            if req.method == "GET":
+                return found([])
+            sent.append(req.headers["Idempotency-Key"])
+            paid[sent[-1]] = REC                      # the provider pays once per key
+            if len(sent) == 1:
+                first_is_sending.set()
+                await let_first_finish.wait()
+            return httpx2.Response(200, json=REC)
+
+        def worker():
+            return RefundWorker(app.state.service.s, app.state.db, httpx2.AsyncClient(
+                transport=httpx2.MockTransport(provider), base_url="http://p"))
+        slow = asyncio.create_task(worker().run_one())
+        await asyncio.wait_for(first_is_sending.wait(), 10)
+        async with app.state.db.system() as c:
+            await c.execute("UPDATE refunds SET lease_until = now() - interval '1 second'")
+        assert await worker().run_one()
+        let_first_finish.set()
+        await slow
+        async with app.state.db.system() as c:
+            r = await (await c.execute("SELECT status FROM refunds")).fetchone()
+            told = await (await c.execute("SELECT count(*) n FROM outbound")).fetchone()
+        assert (r["status"], len(sent), len(paid), told["n"]) == ("succeeded", 2, 1, 1)
+    run(t)
+
+
 def test_failure_is_retried_with_the_same_key():
     worker_case(lambda moved: httpx2.Response(500, json={}), found, "approved", posts=2)
 
