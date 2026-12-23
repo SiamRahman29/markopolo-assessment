@@ -48,6 +48,3 @@ def negated(text: str) -> bool:
 def has_bangla(text: str) -> bool:
     return bool(re.search(r"[\u0980-\u09FF]", text))
 
-
-def squash(text: str) -> str:
-    return re.sub(r"[\W_]+", " ", latin_digits(text).lower()).strip()

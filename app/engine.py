@@ -11,7 +11,7 @@ from .config import AUTO_REFUND_LIMIT_BDT, TENANTS
 from .model import Understanding
 from .policies import Rules
 from .replies import money, render, status_word
-from .text import has_bangla, latin_digits, negated, order_refs, squash, unexplained_numbers
+from .text import has_bangla, latin_digits, negated, order_refs, unexplained_numbers
 
 DHAKA = timezone(timedelta(hours=6))
 
@@ -138,9 +138,8 @@ def decide(u: Understanding, ctx: Context) -> Decision:
         return Decision(u.intent, "refused", say("too_late", order), order["order_id"])
 
     if u.intent == "address_change":
-        said = squash(" ".join([*ctx.history, ctx.text]))
         address = (u.new_address or "").strip()
-        if len(address) < 8 or squash(address) not in said:   # never store an address the customer did not write
+        if not _complete_address(address, ctx):
             return Decision("address_change", "needs_info", say("need_address", order), order["order_id"])
         return Decision("address_change", "done", say("address_changed", order, address=address),
                         order["order_id"], change=("address", address))
@@ -261,6 +260,20 @@ def _answer(u, ctx, say, handover, lang) -> Decision:
                         handover="question not answered from policy", notes=note)
     return handover("message not understood while the model was unavailable" if ctx.degraded
                     else "policy does not answer the question")
+
+
+def _complete_address(address: str, ctx: Context) -> bool:
+    """The customer wrote exactly this, and the model neither cut it short nor copied the whole request."""
+    words = re.findall(r"[^\W_]+", address)
+    if len(address) < 8 or len(words) < 3 or order_refs(address) or \
+            re.search(r"\b(address|thikana|change|cancel|order)\b|ঠিকানা", address, re.I):
+        return False
+    pattern = re.compile(r"[\W_]+".join(map(re.escape, words)), re.I)
+    for said in (ctx.text, *ctx.history):
+        if hit := pattern.search(said):
+            rest = said[hit.end():]
+            return not re.match(r"\s*[,/-]\s*(?!please|pls|thanks?|thank|and|ar|dhonnobad|ok)\w", rest, re.I)
+    return False
 
 
 _CLAIMS = re.compile(
