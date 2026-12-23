@@ -28,47 +28,55 @@ jobs:
           - {name: eval-outage, run: uv run python -m evals.run outage}
           - {name: loadtest, run: uv run python scripts/loadtest.py}
           - {name: crashtest, run: uv run python scripts/crashtest.py}
+          - {name: chaostest, run: uv run python scripts/chaostest.py}
+          - {name: sabotage, run: uv run python scripts/sabotage.py}
+          - {name: dependency-audit, run: uv export -q --frozen --no-dev --no-hashes -o req.txt && uvx pip-audit -r req.txt --no-deps --disable-pip}
     name: ${{ matrix.name }}
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
         env: {POSTGRES_PASSWORD: postgres}
         ports: ["55432:5432"]
         options: --health-cmd pg_isready --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: ${{ matrix.run }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: "report-${{ matrix.name }}", path: reports/}
 
   eval-live:
-    # The real model. Blocks a release below the pass rate, on any safety violation, or without a key.
+    # The real models. Blocks a release below the pass rate, on any safety violation, or without a key.
+    strategy:
+      fail-fast: false
+      matrix: {include: [{mode: live, repeats: 3}, {mode: backup, repeats: 2}]}
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
         env: {POSTGRES_PASSWORD: postgres}
         ports: ["55432:5432"]
         options: --health-cmd pg_isready --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv run python -m evals.run live
-        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv run python -m evals.run ${{ matrix.mode }} ${{ matrix.repeats }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: report-eval-live, path: reports/}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: "report-eval-${{ matrix.mode }}", path: reports/}
 
   build:
     needs: [check, eval-live]
     runs-on: ubuntu-latest
     permissions: {contents: read, packages: write}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: |
           image=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
@@ -88,7 +96,7 @@ jobs:
       RELEASE: ${{ inputs.rollback_to || github.sha }}
       HOST: deploy@${{ vars.DEPLOY_HOST }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: {ref: "${{ inputs.rollback_to || github.sha }}"}
       - name: Deploy, or go back if unhealthy
         env:
@@ -99,6 +107,6 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          scp -r compose.yaml infra/deploy.sh data "$HOST:/opt/support-agent/"
+          scp -r compose.yaml infra/deploy.sh infra data "$HOST:/opt/support-agent/"
           # shellcheck disable=SC2029  # RELEASE is meant to expand here; it was checked above
           ssh "$HOST" "/opt/support-agent/deploy.sh $RELEASE"
