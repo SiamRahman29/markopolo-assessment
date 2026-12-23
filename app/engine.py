@@ -104,6 +104,10 @@ def decide(u: Understanding, ctx: Context) -> Decision:
         if order["status"] == "unknown":
             return Decision("order_status", "answered", say("status_unknown", order), order["order_id"],
                             handover="order status is missing from the export")
+        if refund := ctx.refunds.get(order["order_id"]):       # "where is my refund?" is often read as a status question
+            return Decision("order_status", "answered", " ".join(
+                [say("status_one", order), say(f"refund_exists_{refund['status']}", order)]), order["order_id"],
+                handover="asks about a rejected refund" if refund["status"] == "rejected" else None)
         reply = say("status_one", order)
         if "delivery" in ctx.rules.answers and order["status"] in ("placed", "packed", "shipped"):
             reply += " " + getattr(ctx.rules.answers["delivery"], lang)
