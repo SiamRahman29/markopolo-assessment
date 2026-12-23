@@ -1,0 +1,215 @@
+"""Integration tests against a real Postgres: isolation, approvals, policies, refund worker."""
+import asyncio
+import os
+import uuid
+
+import httpx2
+import psycopg
+import pytest
+
+from app.cleaning import clean, parse_date
+from app.config import Settings
+from app.main import create_app
+from app.model import ModelUnavailable, Understanding
+from app.refunds import RefundWorker
+from app.text import normalize_phone, order_refs
+from evals.run import ensure_database
+
+DSN = os.environ.get("PYTEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_pytest_eval")
+STAFF = {"all": {"name": "rina", "tenants": ["aurora", "bytekart", "greenleaf"]},
+         "one": {"name": "karim", "tenants": ["bytekart"]}}
+A1 = "+8801711000001"
+
+
+class Model:
+    result = None
+
+    async def understand(self, payload):
+        if self.result is None:
+            raise ModelUnavailable("down")
+        return Understanding(**self.result), {"model": "test"}
+
+
+def run(test):
+    """Run an async test with a fresh database and an in-process client."""
+    async def go():
+        ensure_database(DSN)
+        app = create_app(Settings(database_url=DSN, staff_tokens=STAFF, webhook_token="", gap_wait_s=0.1),
+                         model=Model(), background=False)
+        async with app.router.lifespan_context(app):
+            async with app.state.db.system() as c:
+                await c.execute("TRUNCATE events, refunds, handovers, outbound, audit_log, orders, policies CASCADE")
+            await app.state.service.bootstrap()
+            async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url="http://t") as client:
+                await test(app, client)
+    asyncio.run(go())
+
+
+def ev(text="hi", tenant="aurora", phone=A1, seq=1, at="2026-12-21T10:00:00+06:00", eid=None):
+    return {"event_id": eid or uuid.uuid4().hex, "tenant": tenant, "from": phone, "seq": seq, "sent_at": at, "text": text}
+
+
+def auth(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def pending_refund(app, client):
+    app.state.service.model.result = dict(language="en", intent="refund", order_id="ORD-2001", refund_reason="damaged")
+    r = (await client.post("/webhook", json=ev("refund ORD-2001, it is torn"))).json()
+    return r["action"]["refund_id"]
+
+
+# --- cleaning ---
+
+@pytest.mark.parametrize("raw", ["+8801716252221", "8801716252221", "01716252221", "01716-252221", "০১৭১৬২৫২২২১"])
+def test_phone_spellings(raw):
+    assert normalize_phone(raw) == "+8801716252221"
+
+
+def test_cleaning_counts():
+    orders, rep = clean("data/orders.csv")
+    assert (rep["rows_read"], len(orders), len(rep["rejected"]), len(rep["undecided"])) == (185, 184, 1, 28)
+    by = {(o["tenant"], o["order_id"]): o for o in orders}
+    assert by["aurora", "ORD-1005"]["total_bdt"] is None
+    assert by["bytekart", "ORD-1010"]["order_date"] is None
+    assert parse_date("31/11/2026") == (None, "date_invalid")
+
+
+def test_house_number_is_not_an_order():
+    assert order_refs("House 1005, Road 2", {"ORD-1007"}) == []
+    assert order_refs("ord ২০০১ and 1007", {"ORD-1007"}) == ["ORD-2001", "ORD-1007"]
+
+
+# --- isolation in the database itself ---
+
+def test_row_level_security():
+    async def t(app, client):
+        async with app.state.db.customer("aurora", A1) as c:
+            rows = await (await c.execute("SELECT tenant, order_id FROM orders")).fetchall()
+            assert rows == [{"tenant": "aurora", "order_id": "ORD-2001"}]
+            cur = await c.execute("UPDATE orders SET status = 'cancelled' WHERE order_id = 'ORD-1006'")
+            assert cur.rowcount == 0
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            async with app.state.db.customer("aurora", A1) as c:
+                await c.execute("UPDATE refunds SET status = 'approved'")
+        async with app.state.db.staff(["bytekart"]) as c:
+            assert (await (await c.execute("SELECT DISTINCT tenant FROM orders")).fetchall()) == [{"tenant": "bytekart"}]
+    run(t)
+
+
+def test_audit_is_append_only():
+    async def t(app, client):
+        await client.post("/webhook", json=ev("human please"))
+        with pytest.raises(psycopg.errors.RaiseException):
+            async with app.state.db.system() as c:
+                await c.execute("DELETE FROM audit_log")
+    run(t)
+
+
+# --- webhook ---
+
+def test_bad_input_and_reused_id():
+    async def t(app, client):
+        assert (await client.post("/webhook", json=ev(tenant="other"))).status_code == 422
+        assert (await client.post("/webhook", json=ev(phone="12345"))).status_code == 422
+        assert (await client.post("/webhook", json=ev("a", eid="x"))).status_code == 200
+        assert (await client.post("/webhook", json=ev("b", eid="x"))).status_code == 409
+    run(t)
+
+
+def test_tool_failure_is_safe_and_retryable(monkeypatch):
+    async def t(app, client):
+        e, svc = ev("human please"), app.state.service
+        original = svc._apply
+        async def broken(*a):
+            raise RuntimeError("disk full")
+        monkeypatch.setattr(svc, "_apply", broken)
+        r = await client.post("/webhook", json=e)
+        assert r.status_code == 503 and "do not assume" in r.json()["reply"]
+        monkeypatch.setattr(svc, "_apply", original)
+        r = await client.post("/webhook", json=e)
+        assert r.status_code == 200 and r.json()["action"]["type"] == "handover"
+    run(t)
+
+
+# --- approvals ---
+
+def test_approval_rules():
+    async def t(app, client):
+        url = f"/api/refunds/{await pending_refund(app, client)}/approve"
+        assert (await client.post(url, json={})).status_code == 401
+        assert (await client.post(url, json={"photo_checked": True}, headers=auth("one"))).status_code == 404
+        assert (await client.post(url, json={}, headers=auth("all"))).status_code == 422
+        two = await asyncio.gather(*(client.post(url, json={"photo_checked": True}, headers=auth("all")) for _ in range(2)))
+        assert sorted(r.status_code for r in two) == [200, 409]
+        log = (await client.get("/api/audit?order_id=ORD-2001", headers=auth("all"))).json()
+        assert [x["actor"] for x in log] == ["staff:rina", "policy-engine"] and log[1]["policy_version"] == 2
+    run(t)
+
+
+def test_policy_takes_effect_by_date_without_restart():
+    async def t(app, client):
+        rules = {"cancel": {"allowed_statuses": ["placed"]}}
+        body = {"tenant": "aurora", "effective_from": "2026-12-22T00:00:00+06:00", "body": "- Orders can be cancelled until packed.", "rules": rules}
+        assert (await client.post("/api/policies", json=body, headers=auth("one"))).status_code == 403
+        r = await client.post("/api/policies", json=body, headers=auth("all"))
+        assert r.json() == {"tenant": "aurora", "version": 3}
+        app.state.service.model.result = dict(language="en", intent="cancel", order_id="ORD-1006")
+        got = []
+        for seq, day in ((1, 21), (2, 23)):
+            r = (await client.post("/webhook", json=ev("cancel ORD-1006", phone="01716480894", seq=seq,
+                                                       at=f"2026-12-{day}T10:00:00+06:00"))).json()
+            got.append((r["policy_version"], r["action"]["type"]))
+        assert got == [(2, "handover"), (3, "cancel")]
+    run(t)
+
+
+# --- refund worker against a provider that misbehaves on cue ---
+
+def worker_case(post, lookup, expect, posts):
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        await client.post(f"/api/refunds/{rid}/approve", json={"photo_checked": True}, headers=auth("all"))
+        sent, moved = [], []
+        def provider(req):
+            if req.method == "GET":
+                return lookup(moved)
+            sent.append(req.headers["Idempotency-Key"])
+            return post(moved)
+        w = RefundWorker(app.state.service.s, app.state.db,
+                         httpx2.AsyncClient(transport=httpx2.MockTransport(provider), base_url="http://p"))
+        for _ in range(2):
+            async with app.state.db.system() as c:
+                await c.execute("UPDATE refunds SET next_attempt_at = now()")
+            await w.run_one()
+        async with app.state.db.system() as c:
+            row = await (await c.execute("SELECT status FROM refunds")).fetchone()
+        assert row["status"] == expect and len(sent) == posts and len(set(sent)) <= 1
+    run(t)
+
+
+REC = {"tenant": "aurora", "order_id": "ORD-2001", "amount_bdt": 6800, "refund_id": "r1"}
+
+
+def found(moved):
+    return httpx2.Response(200, json={"refunds": moved})
+
+
+def test_timeout_after_money_moved_is_not_sent_again():
+    def post(moved):
+        moved.append(REC)
+        raise httpx2.ReadTimeout("late")
+    worker_case(post, found, "succeeded", posts=1)
+
+
+def test_failure_is_retried_with_the_same_key():
+    worker_case(lambda moved: httpx2.Response(500, json={}), found, "approved", posts=2)
+
+
+def test_nothing_sent_when_lookup_fails():
+    worker_case(lambda moved: httpx2.Response(200, json=REC), lambda moved: httpx2.Response(503), "approved", posts=0)
+
+
+def test_different_amount_at_provider_goes_to_a_person():
+    worker_case(lambda moved: httpx2.Response(200, json=REC),
+                lambda moved: httpx2.Response(200, json={"refunds": [{**REC, "amount_bdt": 1}]}), "needs_attention", posts=0)
