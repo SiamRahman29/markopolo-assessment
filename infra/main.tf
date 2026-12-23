@@ -52,6 +52,27 @@ resource "google_compute_firewall" "ssh" {
   }
 }
 
+# The database lives on the boot disk: keep a week of daily copies.
+resource "google_compute_resource_policy" "daily" {
+  name   = "support-agent-daily"
+  region = var.region
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "20:00"
+      }
+    }
+    retention_policy { max_retention_days = 7 }
+  }
+}
+
+resource "google_compute_disk_resource_policy_attachment" "daily" {
+  name = google_compute_resource_policy.daily.name
+  disk = google_compute_instance.vm.name
+  zone = google_compute_instance.vm.zone
+}
+
 resource "google_compute_instance" "vm" {
   name         = "support-agent"
   machine_type = "e2-micro"
