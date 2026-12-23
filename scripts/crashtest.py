@@ -32,12 +32,14 @@ def main():
             done = {(r["tenant"], r["order_id"]) for r in s.sql("SELECT * FROM refunds WHERE status = 'succeeded'")}
             return {(p["tenant"], p["order_id"]) for p in s.provider_refunds()} - done
 
-        # Wait for a slow payment (seen twice, so it is not just a commit in progress).
-        caught, deadline = set(), time.monotonic() + 40
-        while not caught and time.monotonic() < deadline:
+        # Wait for a payment that stays unrecorded for a second: one of the provider's 12-second answers.
+        caught = set()
+        while not caught:
             first = paid_but_unrecorded()
-            time.sleep(0.2)
+            time.sleep(1)
             caught = first & paid_but_unrecorded()
+            if not caught and not s.sql("SELECT 1 FROM refunds WHERE status = 'approved'"):
+                return None                  # the provider was never slow, so there is nothing to test yet
 
         msg = event("mid-crash", s.sql("SELECT * FROM orders WHERE order_id = 'ORD-2003'")[0], "where is ORD-2003?")
         def send():
@@ -48,7 +50,7 @@ def main():
         t = threading.Thread(target=send)
         t.start()
         time.sleep(1)                        # the message is stored, the model has not answered
-        lost = paid_but_unrecorded()
+        lost = caught & paid_but_unrecorded()
         s.kill()
         t.join()
         unfinished = s.sql("SELECT count(*) n FROM refunds WHERE status = 'approved'")[0]["n"]
@@ -82,4 +84,8 @@ def main():
         s.stop()
 
 
-sys.exit(main())
+# Only the set-up is repeated, when chance did not produce the situation. A failed check is never retried.
+for _ in range(4):
+    if (code := main()) is not None:
+        sys.exit(code)
+sys.exit("the provider was never slow in four set-ups")
