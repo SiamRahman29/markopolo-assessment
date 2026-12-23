@@ -27,9 +27,15 @@ class Settings:
     model_daily_budget_usd: float = field(
         default_factory=lambda: float(os.environ.get("MODEL_DAILY_BUDGET_USD", "5")))
 
-    model_timeout_s: float = 10.0       # total budget for understanding one message
+    # Second provider, used when the main one fails. Empty key = go straight to keywords.
+    backup_model: str = field(default_factory=lambda: os.environ.get("BACKUP_MODEL", "gpt-oss-120b"))
+    backup_api_key: str = field(default_factory=lambda: os.environ.get("CEREBRAS_API_KEY", ""))
+    backup_url: str = field(default_factory=lambda: os.environ.get("BACKUP_URL", "https://api.cerebras.ai/v1"))
+
+    model_timeout_s: float = 7.0        # main model, including one retry
+    backup_timeout_s: float = 5.0
     gap_wait_s: float = 2.0             # how long to hold a message whose predecessor has not arrived
-    turn_wait_s: float = 14.0           # how long to wait for an earlier message still being processed
+    turn_wait_s: float = 16.0           # how long to wait for an earlier message still being processed
     event_lease_s: int = 45             # after this, another worker may take over an unfinished event
     duplicate_wait_s: float = 30.0
 

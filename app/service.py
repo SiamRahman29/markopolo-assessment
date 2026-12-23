@@ -203,7 +203,7 @@ class Service:
             return u, "model", usage
         except ModelUnavailable as err:
             log.warning("fallback for %s/%s: %s", e.tenant, e.event_id, err)
-            return understand_by_rules(e.text), "rules", {"fallback_reason": str(err)}
+            return understand_by_rules(e.text), "rules", {**err.usage, "fallback_reason": str(err)}
 
     async def _decide_and_commit(self, e, u, by, usage, start) -> dict:
         if has_bangla(e.text) != (u.language == "bn"):    # the script is a fact; do not take the model's word
@@ -233,7 +233,7 @@ class Service:
                 "language": u.language,
                 "action": {"type": d.action, "status": d.status, "order_id": d.order_id,
                            "refund_id": refund_id, "handover": d.handover is not None},
-                "policy_version": policy["version"], "understood_by": usage.get("model", "rules")}
+                "policy_version": policy["version"], "understood_by": usage.get("model", "rules") if by == "model" else "rules"}
             order = snap["orders"].get(d.order_id)
             await c.execute(
                 """INSERT INTO audit_log (tenant, actor, action, event_id, order_id, refund_id, policy_version,

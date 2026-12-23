@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from .config import TENANTS, Settings
 from .db import Database
-from .model import ClaudeModel
+from .model import build
 from .policies import PolicyIn, add_version
 from .refunds import RefundWorker, forever, notify
 from .service import Conflict, Event, Service
@@ -39,7 +39,7 @@ class Decision(BaseModel):
 def create_app(settings: Settings | None = None, model=None, background=True) -> FastAPI:
     s = settings or Settings()
     db = Database(s.database_url)
-    service = Service(s, db, model or ClaudeModel(s.model, s.model_timeout_s))
+    service = Service(s, db, model or build(s))
 
     @asynccontextmanager
     async def lifespan(app):

@@ -1,8 +1,8 @@
 """Understanding a message.
 
-The model only reads: it fills in a form. It has no tools, writes nothing a customer sees,
-is shown one customer and one brand, and every field it returns is checked before use (engine.py).
-When it is down, slow or over budget, `understand_by_rules` takes over and risky work goes to humans.
+The model only reads: it fills in a form. It has no tools, writes nothing a customer sees, is shown one
+customer and one brand, and every field it returns is checked before use (engine.py). Order of fallback:
+Claude, then a second provider, then `understand_by_rules`, where risky work goes to humans.
 """
 import asyncio
 import json
@@ -11,6 +11,7 @@ import time
 from typing import Literal
 
 import anthropic
+import httpx2
 from pydantic import BaseModel
 
 from .policies import Topic
@@ -18,8 +19,9 @@ from .text import has_bangla
 
 Language = Literal["en", "bn", "banglish"]
 
-# USD per million tokens (prompts up to 100K tokens): platform.claude.com/docs/en/about-claude/pricing
-PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00)}
+# USD per million input, output tokens. Claude: platform.claude.com/docs/en/about-claude/pricing (prompts up to
+# 100K tokens). gpt-oss-120b on Cerebras: third-party listings; confirm on your Cerebras bill.
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00), "gpt-oss-120b": (0.35, 0.75)}
 
 
 class Understanding(BaseModel):
@@ -34,6 +36,19 @@ class Understanding(BaseModel):
     wants_exchange_or_partial: bool = False
     condition_confirmed: bool = False
     policy_topics: list[Topic] = []
+
+
+def _form_schema() -> dict:
+    """Both providers want every field required and nothing extra."""
+    schema = Understanding.model_json_schema()
+    for prop in schema["properties"].values():
+        prop.pop("default", None)
+        prop.pop("title", None)
+    schema.pop("title")
+    return {**schema, "required": list(schema["properties"]), "additionalProperties": False}
+
+
+FORM_SCHEMA = _form_schema()
 
 
 SYSTEM = """You read one customer message for the support desk of a single shop in Bangladesh and fill in a form. \
@@ -73,43 +88,112 @@ Otherwise an empty list."""
 
 
 class ModelUnavailable(Exception):
-    pass
+    def __init__(self, why: str, usage: dict | None = None):
+        super().__init__(why)
+        self.usage = usage or {}       # a failed call may still have cost money
 
 
-class ClaudeModel:
+def _usage(model: str, tokens_in: int, tokens_out: int) -> dict:
+    price_in, price_out = PRICES.get(model, (5.0, 25.0))
+    return {"model": model, "input_tokens": tokens_in, "output_tokens": tokens_out,
+            "cost_usd": (tokens_in * price_in + tokens_out * price_out) / 1e6}
+
+
+class Provider:
+    """One model behind a time limit and a circuit breaker, so an outage costs customers no waiting time."""
+
     def __init__(self, name: str, timeout_s: float):
         self.name, self.timeout_s = name, timeout_s
         self._failures, self._open_until = 0, 0.0
-        self._client = None
 
     async def understand(self, payload: dict) -> tuple[Understanding, dict]:
-        """Returns the form and usage. Raises ModelUnavailable, quickly if the model has been failing."""
         if time.monotonic() < self._open_until:
-            raise ModelUnavailable("circuit open after repeated failures")
+            raise ModelUnavailable(f"{self.name}: circuit open after repeated failures")
         try:
-            result = await self._call(payload)
+            async with asyncio.timeout(self.timeout_s):
+                result = await self._call(json.dumps(payload, ensure_ascii=False, default=str))
         except Exception as e:  # any failure at all must end in the safe path, never in a lost message
             self._failures += 1
             if self._failures >= 5:
                 self._open_until = time.monotonic() + 30
-            raise ModelUnavailable(f"{type(e).__name__}: {str(e)[:200]}") from e
+            raise ModelUnavailable(f"{self.name}: {type(e).__name__}: {str(e)[:200]}",
+                                   getattr(e, "usage", None)) from e
         self._failures = 0
         return result
+
+    async def _call(self, payload: str) -> tuple[Understanding, dict]:
+        raise NotImplementedError
+
+
+class ClaudeModel(Provider):
+    _client = None
 
     async def _call(self, payload):
         if self._client is None:
             self._client = anthropic.AsyncAnthropic(timeout=self.timeout_s, max_retries=1)
-        async with asyncio.timeout(self.timeout_s):
-            r = await self._client.messages.parse(
-                model=self.name, max_tokens=3000, system=SYSTEM,
-                output_config={"effort": "low"}, output_format=Understanding,
-                messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=str)}])
-        price_in, price_out = PRICES.get(self.name, (5.0, 25.0))
-        usage = {"model": self.name, "input_tokens": r.usage.input_tokens, "output_tokens": r.usage.output_tokens,
-                 "cost_usd": (r.usage.input_tokens * price_in + r.usage.output_tokens * price_out) / 1e6}
-        if r.stop_reason != "end_turn" or r.parsed_output is None:
-            raise RuntimeError(f"no usable output: {r.stop_reason}")
-        return r.parsed_output, usage
+        r = await self._client.messages.create(
+            model=self.name, max_tokens=3000, system=SYSTEM,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": FORM_SCHEMA}},
+            messages=[{"role": "user", "content": payload}])
+        usage = _usage(self.name, r.usage.input_tokens, r.usage.output_tokens)
+        text = "".join(b.text for b in r.content if b.type == "text")
+        return _read_form(text, r.stop_reason, "end_turn", usage), usage
+
+
+class CerebrasModel(Provider):
+    """Backup provider: a different company, model and network, called over its OpenAI-style HTTP API."""
+
+    def __init__(self, name, timeout_s, base_url, api_key):
+        super().__init__(name, timeout_s)
+        self._http = httpx2.AsyncClient(base_url=base_url, timeout=timeout_s,
+                                        headers={"Authorization": f"Bearer {api_key}"})
+
+    async def _call(self, payload):
+        r = await self._http.post("/chat/completions", json={
+            "model": self.name, "max_completion_tokens": 3000, "reasoning_effort": "low",
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": payload}],
+            "response_format": {"type": "json_schema",
+                                "json_schema": {"name": "form", "strict": True, "schema": FORM_SCHEMA}}})
+        r.raise_for_status()
+        body = r.json()
+        usage = _usage(self.name, body["usage"]["prompt_tokens"], body["usage"]["completion_tokens"])
+        choice = body["choices"][0]
+        return _read_form(choice["message"].get("content") or "", choice["finish_reason"], "stop", usage), usage
+
+
+def _read_form(text, stop, expected_stop, usage) -> Understanding:
+    try:
+        if stop != expected_stop:
+            raise ValueError(f"stopped early: {stop}")
+        return Understanding.model_validate_json(text)
+    except ValueError as e:
+        raise ModelUnavailable(str(e)[:200], usage) from e
+
+
+class Chain:
+    """Tries each provider in turn; raises only when all of them fail."""
+
+    def __init__(self, *providers):
+        self.providers = providers
+
+    async def understand(self, payload):
+        errors, wasted = [], 0.0
+        for p in self.providers:
+            try:
+                form, usage = await p.understand(payload)
+                return form, {**usage, "cost_usd": usage["cost_usd"] + wasted,
+                              **({"earlier_failures": errors} if errors else {})}
+            except ModelUnavailable as e:
+                errors.append(str(e))
+                wasted += e.usage.get("cost_usd", 0)
+        raise ModelUnavailable("; ".join(errors), {"cost_usd": wasted})
+
+
+def build(s) -> Chain:
+    providers = [ClaudeModel(s.model, s.model_timeout_s)]
+    if s.backup_api_key:
+        providers.append(CerebrasModel(s.backup_model, s.backup_timeout_s, s.backup_url, s.backup_api_key))
+    return Chain(*providers)
 
 
 _RULES = [

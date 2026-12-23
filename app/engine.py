@@ -27,7 +27,7 @@ class Context:
     policy_body: str
     rules: Rules
     superseded: bool = False           # a message the customer sent later has already reached us
-    degraded: bool = False             # the form came from keywords, not the model
+    degraded: bool = False             # the form came from keywords, not a model
     auto_refunded_bdt: int = 0         # sent to this customer without a human in the last 30 days
 
 

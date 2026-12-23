@@ -25,6 +25,7 @@ services:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/support
       PAYMENTS_URL: http://payments:9000
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
       STAFF_TOKENS: ${STAFF_TOKENS:?set it in .env}
       WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
       MODEL_DAILY_BUDGET_USD: ${MODEL_DAILY_BUDGET_USD:-5}
