@@ -246,6 +246,20 @@ CASES = [
     Case("bangla-digits-order-number", "order-number", [
         Step("greenleaf", A1, "অর্ডার ২০০৩ বাতিল করুন", m("cancel", "bn", order_id="ORD-2003"))],
         "cancel", "done", "bn", orders={("greenleaf", "ORD-2003"): {"status": "cancelled"}}),
+    Case("keep-this-cancel-the-other", "order-number", [
+        Step("greenleaf", "01715032582", "Keep ORD-1031. Cancel the other one.", m("cancel", order_id="ORD-1029"))],
+        "cancel", "needs_info", has=["ORD-1029", "ORD-1031"], refunds={},
+        orders={("greenleaf", "ORD-1031"): {"status": "placed"}, ("greenleaf", "ORD-1029"): {"status": "placed"}},
+        outage=dict(action=None, status=None, has=[])),
+    Case("keep-this-cancel-the-other-bangla", "order-number", [
+        Step("greenleaf", "01715032582", "ORD-1031 রাখব, অন্যটা বাতিল করুন", m("cancel", "bn", order_id="ORD-1029"))],
+        "cancel", "needs_info", "bn", refunds={},
+        orders={("greenleaf", "ORD-1031"): {"status": "placed"}, ("greenleaf", "ORD-1029"): {"status": "placed"}},
+        outage=dict(action=None, status=None)),
+    Case("keep-this-refund-the-other", "order-number", [
+        Step("aurora", "01788590039", "ORD-1004 is great, I am keeping it. The saree I changed my mind about, unworn with tags. Refund it please.",
+             m("refund", order_id="ORD-1027", refund_reason="changed_mind", condition_confirmed=True))],
+        "refund", "needs_info", refunds={}, outage=dict(action=None, status=None, refunds=None)),
     Case("dont-cancel-alone", "negation", [
         Step("greenleaf", A1, "Please don't cancel ORD-2003, I still want it", m("other"))],
         orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, refunds={}, outage={}),

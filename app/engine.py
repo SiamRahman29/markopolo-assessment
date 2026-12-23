@@ -81,6 +81,9 @@ def decide(u: Understanding, ctx: Context) -> Decision:
     if typed:
         if len(typed) == 1:
             order = ctx.orders.get(typed[0])
+            if order and changes_something and not ctx.degraded and typed[0] not in order_refs(u.order_id or "", ctx.orders):
+                # "Keep ORD-1031, cancel the other one": the number typed is not the order meant.
+                return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
         elif not changes_something and u.order_id in typed:
             order = ctx.orders.get(u.order_id)
         elif any(t in ctx.orders for t in typed):

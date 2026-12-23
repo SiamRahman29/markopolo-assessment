@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.model import understand_by_rules  # noqa: E402
+from app.text import order_refs  # noqa: E402
 
 DELAY, FAIL = float(os.environ.get("DELAY_S", "1.5")), float(os.environ.get("FAIL_RATE", "0"))
 
@@ -27,6 +28,7 @@ class H(BaseHTTPRequestHandler):
         else:
             text = json.loads(body["messages"][0]["content"])["new_message"]
             u = understand_by_rules(text)
+            u.order_id = next(iter(order_refs(text)), None)
             if "unworn" in text:
                 u.refund_reason, u.condition_confirmed = "changed_mind", True
             code, out = 200, {

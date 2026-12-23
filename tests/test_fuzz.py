@@ -72,6 +72,8 @@ def check(u, text, history, policy, orders, superseded, degraded, already, hours
     if d.change or d.refund:
         o = orders[d.order_id]                               # only ever one of the customer's own orders
         assert not typed or typed == [d.order_id]             # and never a different one than they named
+        if typed and not degraded:                            # "keep ORD-1, cancel the other": the model must agree
+            assert d.order_id in order_refs(u.order_id or "", orders)
         assert o["status"] != "unknown" and "conflicting_duplicate" not in o["issues"]
     if d.change:
         assert not degraded and not superseded
