@@ -133,3 +133,14 @@ workflow run with `rollback_to` set to an earlier commit. Schema changes are add
 - One copy of the service runs, so a release or rollback interrupts it briefly (health checks failed for part of the
   switch). The channel must resend a message that got no answer; resending is safe.
 - After a crash, unfinished work resumes when its lease ends, within about 50 seconds.
+
+## AI tools
+
+Built with Claude Code. Its first version passed all of its own 49 tests and was still wrong in ways later attacks found:
+
+- "ORD-1005ta cancel koro" cancelled a *different* order, because a letter after the number hid it from the parser.
+- A model answer of "return a saree within 10 days" passed the check, because 10 is in the policy, but not for sarees.
+  The model no longer writes answers.
+- Three safeguards could be removed without any test failing. `scripts/sabotage.py` now checks for that.
+- A load and a crash report were invalid: they had talked to a payment provider left running by an earlier test. The
+  test harness now refuses occupied ports and checks that the provider starts empty.
