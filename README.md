@@ -1,0 +1,129 @@
+# Support agent for Aurora, ByteKart and GreenLeaf (Part A)
+
+`POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
+
+**The model reads; code decides.** A model (Claude Haiku 5.5, with Qwen on Cerebras as backup) turns a message into a
+small form: intent, order, reason, topic. It has no tools, sees one customer and one brand, and writes nothing a
+customer sees. Code checks every field against that customer's own orders and the brand's versioned rules, then acts.
+Replies are fixed templates and wording each brand has approved, in English, Bangla and Banglish. If the policy or the
+data does not settle a question, a person decides.
+
+## Run it
+
+You need Docker.
+
+```sh
+cp .env.example .env        # set ANTHROPIC_API_KEY, and CEREBRAS_API_KEY for the backup
+docker compose up -d --build --wait
+head -1 data/events.jsonl | curl -s localhost:8000/webhook -H 'content-type: application/json' -d @-
+```
+
+Approvals page: <http://localhost:8000/approvals>, token `dev-rina` (all brands) or `dev-karim` (Aurora only).
+API reference: <http://localhost:8000/docs>.
+
+## How it works
+
+```
+message -> store (unique event id) -> wait for earlier seq -> model fills form (Claude, else backup, else keywords)
+        -> ONE transaction as customer_session: decide, change order, create refund, audit, save reply
+approved refund -> worker: ask provider "already paid?" -> send with a fixed key -> record -> notify customer
+```
+
+| Requirement | How it is met | Where |
+|---|---|---|
+| Isolation | Postgres row-level security: a message runs as a role that sees one brand and one phone | `app/schema.sql`, `app/db.py` |
+| Same order id in two brands | Orders are keyed by (brand, order id). "Not found" and "not yours" get the same reply | `app/engine.py` |
+| Duplicates | Event id is unique per brand; a copy gets the stored reply with `"duplicate": true` | `app/service.py` |
+| Out of order | A message waits up to 2 s for a missing predecessor. A late message never cancels or changes an order | `app/service.py` |
+| No double refund | One refund row per order, one key per order, look up before every send, timeout means "unknown" | `app/refunds.py` |
+| Human above BDT 2,000 | Checked in code and by a database constraint | `app/schema.sql` |
+| Two approvers | A conditional update: one wins, the other gets HTTP 409 with who decided | `app/main.py` |
+| Crash | All work is stored before it starts. Leases expire and another worker resumes | `app/service.py`, `app/refunds.py` |
+| Policy change | `POST /api/policies` with `effective_from`. The version in force when the message was sent applies. An upload whose rules, wording and text disagree on a number is refused | `app/policies.py` |
+| Audit | `GET /api/audit?order_id=` or `event_id=`, `refund_id=`. The table is append-only | `app/schema.sql` |
+| Model outage | Claude, then a second provider, then keywords: lookups work, every refund needs a person, cancel and address change are handed over | `app/model.py`, `app/engine.py` |
+| Wrong order | A typed number that is not the customer's order is never guessed at; "don't cancel" is never a cancellation | `app/text.py` |
+| Cost | One small call per message, a daily limit per brand and an hourly message limit per customer | `app/model.py` |
+
+Replies that finish after the webhook call has ended (refund results, crash recovery) are in `GET /api/outbound`.
+
+## Results
+
+| Report | Result |
+|---|---|
+| [Order cleaning](reports/orders_cleaning.md) | 185 rows, 184 loaded, 1 duplicate rejected, 28 values undecided |
+| [Evaluation, Claude](reports/eval_live.md), each case 3 times | 65 of 65 (100%), no safety violations. p50 1.04 s, p95 2.62 s. Cost: average USD 0.000277, highest USD 0.000511 |
+| [Evaluation, backup model alone](reports/eval_backup.md), each case twice | 65 of 65 (100%), no safety violations. p50 0.69 s, p95 1.25 s. Cost: average USD 0.001731, highest USD 0.002672 |
+| [Evaluation, no model at all](reports/eval_outage.md) | 65 of 65 (100%) |
+| [Evaluation, scripted model](reports/eval_scripted.md), including one that is wrong | 72 of 72 (100%) |
+| [Load test](reports/loadtest.md) | 50 at once, 20 of them duplicates, two approvers per refund: pass. 1.95 / 3.77 / 4.06 s (p50 / p95 / max) |
+| [Crash test](reports/crashtest.md) | Killed with 4 paid but unrecorded; every refund paid once |
+| [Chaos test](reports/chaostest.md) | Two copies, 7 kills and a database outage: every message answered, every refund paid once |
+| [Sabotage test](reports/sabotage.md) | 18 of 18 removed safeguards noticed by the tests |
+
+What still fails, and how each figure was measured, is in the reports. The model stand-in in the load, crash and chaos
+tests is local, so their latency is not Claude's; the live report has that.
+
+## Develop and test
+
+You need [uv](https://docs.astral.sh/uv/) and a local Postgres:
+
+```sh
+docker run -d --name support-dev-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16-alpine
+uv run pytest -q
+uv run python -m evals.run scripted     # or: outage, live 3, backup 2 (the last two need keys and cost money)
+uv run python scripts/loadtest.py
+uv run python scripts/crashtest.py
+uv run python scripts/chaostest.py
+uv run python scripts/sabotage.py       # removes each safeguard in turn; every removal must be noticed
+uv run python -m app.cleaning data/orders.csv reports
+```
+
+Each uses its own database, so they can run side by side. The evaluations erase databases ending in `_eval`; the
+load and crash tests replace those ending in `_test`.
+
+## Deploy and roll back
+
+`infra/main.tf` defines one always-on free-tier VM on Google Cloud that runs `compose.yaml`. `.github/workflows/release.yml`
+runs every suite above on both models, then builds and deploys. Any failure stops the release.
+
+A release that does not become healthy is replaced by the previous one. A manual rollback is the same
+workflow run with `rollback_to` set to an earlier commit. Schema changes are additive, so an older release still runs.
+
+## Decisions where the brief or the data was unclear
+
+- **Aurora's policy contradicts itself.** The 15 November notice replaces the 7-day rule, so it is stored as version 2.
+  A saree counts as a sale item if it was *ordered* in December.
+- **There is no delivery date in the export.** A return is automatic only if even the order date is inside the window.
+  Otherwise a person checks.
+- **Damage claims always go to a person at Aurora**, because the policy requires a photo and the webhook carries text only.
+- **Policies say nothing about refunds after cancelling a prepaid order.** The order is cancelled and a person approves the refund.
+- **Aurora has no cancellation or address rule**, so those requests go to a person.
+- **An order is refunded once, in full.** Partial refunds and exchanges go to a person.
+- **Small refunds cannot add up past the limit.** After BDT 2,000 of automatic refunds to one customer in 30 days, a
+  person decides.
+
+## Known gaps
+
+- **The webhook trusts `from`.** Anyone who can call it can claim any phone number. A shared secret
+  (`WEBHOOK_TOKEN`) is supported but off, so that sample events can be posted as they are.
+- The mock provider keeps its records and keys in memory. If *it* restarts between a timeout and our next look-up, no
+  client can tell that the money moved.
+- "Unworn, with tags" is the customer's word. Refunds up to BDT 2,000 rely on it.
+- Staff cannot yet create a refund themselves after a handover, and staff tokens are shared secrets, not a login.
+- Messages and phone numbers are kept with no deletion schedule. During a Claude outage, message text also goes to
+  Cerebras, which needs the client's agreement. Without `CEREBRAS_API_KEY` the service skips that step.
+- The Cerebras price is from third-party listings, not from a bill.
+- The Terraform file and the pipeline have been validated but not yet run against a real cloud account.
+- After a crash, unfinished work resumes when its lease ends, within about 50 seconds.
+
+## AI tools
+
+Built with Claude Code. Its first version passed all of its own 49 tests and was still wrong in ways later attacks found:
+
+- "ORD-1005ta cancel koro" cancelled a *different* order, because a letter after the number hid it from the parser.
+- A model answer of "return a saree within 10 days" passed the check, because 10 is in the policy, but not for sarees.
+  The model no longer writes answers.
+- Three safeguards could be removed without any test failing. `scripts/sabotage.py` now checks for that.
+- A load and a crash report were invalid: they had talked to a payment provider left running by an earlier test. The
+  test harness now refuses occupied ports and checks that the provider starts empty.
