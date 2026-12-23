@@ -34,6 +34,17 @@ def unexplained_numbers(text: str, own_ids=(), ignore: str = "") -> list[str]:
     return [n for n in _BARE.findall(t) if f"ORD-{n}" not in own_ids]
 
 
+_NEGATED = re.compile(
+    r"\b(?:don'?t|dont|do not|not to|never|no need to|stop)\b[^.!?,]{0,25}\b(?:cancel|refund|return)"
+    r"|(?:cancel|batil|refund|ferot|return)\b[^.!?,]{0,25}\b(?:na|noy)\b"
+    r"|(?:বাতিল|ফেরত|রিফান্ড|ক্যানসেল)[^।!?,]{0,25}(?:না|নয়)(?![\u0980-\u09FF])", re.I)
+
+
+def negated(text: str) -> bool:
+    """The message seems to say NOT to cancel or refund. Used only to ask, never to act."""
+    return bool(_NEGATED.search(text.replace("\u2019", "'")))
+
+
 def has_bangla(text: str) -> bool:
     return bool(re.search(r"[\u0980-\u09FF]", text))
 

@@ -11,7 +11,7 @@ from .config import AUTO_REFUND_LIMIT_BDT, TENANTS
 from .model import Understanding
 from .policies import Rules
 from .replies import money, render, status_word
-from .text import has_bangla, latin_digits, order_refs, squash, unexplained_numbers
+from .text import has_bangla, latin_digits, negated, order_refs, squash, unexplained_numbers
 
 DHAKA = timezone(timedelta(hours=6))
 
@@ -110,6 +110,9 @@ def decide(u: Understanding, ctx: Context) -> Decision:
 
     if order is None:
         return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
+    if u.intent in ("cancel", "refund") and negated(ctx.text):
+        return Decision(u.intent, "needs_info", say("confirm_change", order), order["order_id"],
+                        notes=["message may say NOT to do this"])
     if u.intent == "refund":
         return _refund(u, ctx, order, say, handover, lang)
 

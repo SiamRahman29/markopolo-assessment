@@ -56,6 +56,10 @@ T = {
         "Your order {order_id} is {status}, so our policy does not allow this change any more. Nothing was changed. If you need more help, ask for a team member.",
         "আপনার অর্ডার {order_id}: {status}। তাই নীতিমালা অনুযায়ী এখন আর এই পরিবর্তন করা যাবে না। কিছুই পরিবর্তন করা হয়নি। সাহায্য লাগলে আমাদের টিমের কারও সঙ্গে কথা বলতে চান বলে লিখুন।",
         "Apnar order {order_id}: {status}. Tai policy onujayi ekhon ar ei poriborton kora jabe na. Kichui bodlano hoyni. Help lagle team member er shathe kotha bolte chan likhun."),
+    "confirm_change": (
+        "I want to be sure before I change anything. Nothing has been changed on order {order_id}. If you want to cancel or return it, please write that with the order number.",
+        "কিছু পরিবর্তনের আগে নিশ্চিত হতে চাই। অর্ডার {order_id}-এ কিছু পরিবর্তন করা হয়নি। বাতিল বা ফেরত দিতে চাইলে অর্ডার নম্বরসহ লিখুন।",
+        "Kichu bodlanor age nishchit hote chai. Order {order_id} e kichu bodlano hoyni. Cancel ba return korte chaile order number shoho likhun."),
     "need_address": (
         "Please send the full new address for order {order_id}. Nothing has been changed yet.",
         "অর্ডার {order_id}-এর জন্য সম্পূর্ণ নতুন ঠিকানাটি লিখে পাঠান। এখনো কিছু পরিবর্তন করা হয়নি।",
