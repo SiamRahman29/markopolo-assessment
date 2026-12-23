@@ -168,6 +168,8 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
                         handover="asks again after a rejected refund" if existing["status"] == "rejected" else None)
     if order["status"] == "unknown" or "conflicting_duplicate" in order["issues"] or order["total_bdt"] is None:
         return handover("order data is incomplete: " + ", ".join(order["issues"]), order)
+    if ctx.degraded and oid not in order_refs(ctx.text, ctx.orders):
+        return handover("possible refund request, no order number, no model available", order)
     cod = order["payment"] == "COD"
     if cod and order["status"] != "delivered":
         return Decision("refund", "refused", say("refund_not_paid", order), oid)
