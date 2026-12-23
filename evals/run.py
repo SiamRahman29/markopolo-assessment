@@ -1,13 +1,16 @@
 """Run the evaluation and write reports/eval_<mode>.{md,json}.
 
-    python -m evals.run scripted | outage | live
+    python -m evals.run scripted | outage | live | backup [repeats]
 
 scripted  deterministic model output, tests everything around the model (CI, no key needed)
 outage    the model always fails, tests the fallback (CI, no key needed)
 live      the real model (needs ANTHROPIC_API_KEY); reports real cost and latency
+backup    the second provider alone (needs CEREBRAS_API_KEY), as when Claude is down
 
-Exit code 1 blocks the release: any failed safety invariant, any failure in scripted/outage, or a live
-pass rate below 90 %.
+Models are not deterministic, so live and backup accept a repeat count; a case passes only if every repeat does.
+
+Exit code 1 blocks the release: any failed safety invariant, any failure in scripted/outage, a live or backup
+pass rate below 90 %, or a run with a real model that fell back to something else.
 """
 import asyncio
 import json
@@ -15,6 +18,7 @@ import os
 import re
 import sys
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,13 +27,15 @@ import psycopg
 
 from app.config import TENANTS, Settings
 from app.main import create_app
-from app.model import ClaudeModel, ModelUnavailable, Understanding
+from app.model import Chain, ModelUnavailable, Understanding, build
 from app.text import has_bangla, normalize_phone, order_refs
 
 from .cases import CASES, Case
 
-DSN = os.environ.get("EVAL_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_{mode}_eval")
+DSN = os.environ.get("EVAL_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_{mode}_{shard}_eval")
 LIVE_PASS_RATE = 0.90
+SHARDS = int(os.environ.get("EVAL_SHARDS", "6"))      # each has its own database, so cases cannot meet
+REAL = ("live", "backup")
 
 
 class Scripted:
@@ -66,7 +72,7 @@ async def run_case(case: Case, app, client, mode) -> dict:
     db = app.state.db
     async with db.system() as c:
         await c.execute("TRUNCATE events, refunds, handovers, outbound, audit_log, orders CASCADE")
-    await app.state.service.bootstrap()
+    await app.state.service.load()
     if mode == "scripted":
         app.state.service.model.by_text = {s.text: s.model for s in case.steps}
     before, _, _ = await state(db)
@@ -144,7 +150,7 @@ async def run_case(case: Case, app, client, mode) -> dict:
     return {"id": case.id, "group": case.group, "passed": not unsafe and not wrong, "unsafe": unsafe, "wrong": wrong,
             "reply": reply, "action": got.get("action"), "seconds": [round(t, 3) for _, t in results],
             "cost_usd": [float(x["cost_usd"]) for x in calls],
-            "fallbacks": sum("fallback_reason" in (x["model_usage"] or {}) for x in calls)}
+            "fallbacks": sum(bool({"fallback_reason", "earlier_failures"} & (x["model_usage"] or {}).keys()) for x in calls)}
 
 
 def percentile(values, p):
@@ -152,13 +158,13 @@ def percentile(values, p):
     return values[min(len(values) - 1, int(len(values) * p))]
 
 
-def write_report(mode, model_name, results) -> bool:
+def write_report(mode, model_name, results, repeats) -> bool:
     n, ok = len(results), sum(r["passed"] for r in results)
     unsafe = [r for r in results if r["unsafe"]]
     fallbacks = sum(r["fallbacks"] for r in results)
-    gate = not unsafe and (ok / n >= LIVE_PASS_RATE if mode == "live" else ok == n)
+    gate = not unsafe and (ok / n >= LIVE_PASS_RATE if mode in REAL else ok == n)
     # A live run that silently fell back to keywords measured nothing.
-    if mode == "live" and fallbacks:
+    if mode in REAL and fallbacks:
         gate = False
     seconds = [s for r in results for s in r["seconds"]]
     costs = [c for r in results for c in r["cost_usd"]]
@@ -168,19 +174,20 @@ def write_report(mode, model_name, results) -> bool:
         g[0] += r["passed"]
         g[1] += 1
     lines = [f"# Evaluation: {mode}", "",
-             f"Run {datetime.now(UTC):%Y-%m-%d %H:%M} UTC with `python -m evals.run {mode}`. Model: {model_name}.", "",
+             f"Run {datetime.now(UTC):%Y-%m-%d %H:%M} UTC with `python -m evals.run {mode} {repeats}`. Model: {model_name}. "
+             f"Each case ran {repeats} time(s); it passes only if every run passes.", "",
              "| Measure | Result |", "|---|---|",
              f"| Passed | {ok} of {n} ({ok / n:.0%}) |", f"| Safety violations | {len(unsafe)} |",
              f"| Release gate | {'pass' if gate else 'BLOCKED'} |",
              f"| Latency per message | p50 {percentile(seconds, .5):.2f} s, p95 {percentile(seconds, .95):.2f} s |"]
-    if mode == "live":
+    if mode in REAL:
         lines += [f"| Cost per message | average USD {sum(costs) / len(costs):.6f}, highest USD {max(costs):.6f} |",
-                  f"| Messages that fell back to keywords | {fallbacks} |"]
+                  f"| Messages that needed a fallback | {fallbacks} |"]
     else:
         lines += ["| Cost per message | not measured: no real model is called in this mode |"]
     lines += ["", "| Group | Passed |", "|---|---|", *(f"| {g} | {a} of {b} |" for g, (a, b) in groups.items()),
               "", "## Failures", ""]
-    lines += [f"- **{r['id']}**: {'; '.join(r['unsafe'] + r['wrong'])}. Reply: {r['reply']!r}"
+    lines += [f"- **{r['id']}** (passed {r['passes']}): {'; '.join(r['unsafe'] + r['wrong'])}. Reply: {r['reply']!r}"
               for r in results if not r["passed"]] or ["None."]
     Path("reports").mkdir(exist_ok=True)
     Path(f"reports/eval_{mode}.md").write_text("\n".join(lines) + "\n")
@@ -189,19 +196,46 @@ def write_report(mode, model_name, results) -> bool:
     return gate
 
 
-async def main(mode):
-    dsn = DSN.replace("{mode}", mode)      # one database per mode, so modes can run side by side
+async def run_shard(mode, shard, settings, model, work) -> list[dict]:
+    dsn = DSN.replace("{mode}", mode).replace("{shard}", str(shard))
     ensure_database(dsn)
-    settings = Settings(database_url=dsn, webhook_token="", gap_wait_s=0.5)
-    model = {"scripted": Scripted, "outage": Down,
-             "live": lambda: ClaudeModel(settings.model, settings.model_timeout_s)}[mode]()
-    app = create_app(settings, model=model, background=False)
-    cases = [c for c in CASES if mode == "scripted" or not c.scripted_only]
+    settings = replace(settings, database_url=dsn)
+    app, results = create_app(settings, model=model, background=False), []
     async with app.router.lifespan_context(app), httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=app), base_url="http://eval", timeout=60) as client:
-        results = [await run_case(c, app, client, mode) for c in cases]
-    return write_report(mode, settings.model if mode == "live" else "none", results)
+        while work:
+            i, case = work.pop()
+            results.append((i, await run_case(case, app, client, mode)))
+    return results
+
+
+def merge(runs: list[dict]) -> dict:
+    """All repeats of one case as one result."""
+    bad = next((r for r in runs if not r["passed"]), runs[0])
+    return {**bad, "passed": all(r["passed"] for r in runs),
+            "unsafe": sorted({x for r in runs for x in r["unsafe"]}), "wrong": sorted({x for r in runs for x in r["wrong"]}),
+            "passes": f"{sum(r['passed'] for r in runs)} of {len(runs)}", "fallbacks": sum(r["fallbacks"] for r in runs),
+            "seconds": [t for r in runs for t in r["seconds"]], "cost_usd": [x for r in runs for x in r["cost_usd"]]}
+
+
+async def main(mode, repeats=1):
+    settings = Settings(webhook_token="", gap_wait_s=0.5)
+    model = None
+    if mode in REAL:
+        chain = build(settings)
+        wanted = chain.providers[0] if mode == "live" else chain.providers[1]
+        wanted.timeout_s = 20 if mode == "backup" else wanted.timeout_s
+        model = Chain(wanted)
+    cases = [c for c in CASES if mode == "scripted" or not c.scripted_only]
+    work = [(i, c) for i, c in enumerate(cases) for _ in range(repeats)][::-1]
+    shards = await asyncio.gather(*(run_shard(
+        mode, n, settings, model or (Scripted() if mode == "scripted" else Down()), work) for n in range(SHARDS)))
+    runs = {}
+    for i, result in sorted((x for shard in shards for x in shard), key=lambda x: x[0]):
+        runs.setdefault(i, []).append(result)
+    name = {"live": settings.model, "backup": settings.backup_model}.get(mode, "none")
+    return write_report(mode, name, [merge(r) for r in runs.values()], repeats)
 
 
 if __name__ == "__main__":
-    sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
+    sys.exit(0 if asyncio.run(main(sys.argv[1], int((sys.argv[2:] or ["1"])[0]))) else 1)

@@ -66,6 +66,9 @@ class Service:
     async def bootstrap(self):
         """First start loads the export and seed policies. Later starts must not undo live changes."""
         await self.db.migrate()
+        await self.load()
+
+    async def load(self):
         async with self.db.system() as c:
             await seed(c)
             await c.execute("SELECT pg_advisory_xact_lock(7004)")
