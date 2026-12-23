@@ -34,18 +34,24 @@ class System:
         self.procs.append(p)
         return p
 
-    def start(self):
-        self.app = self._spawn(
-            [sys.executable, "-m", "uvicorn", "--factory", "app.main:create_app", "--port", str(self.port)],
+    def launch(self, port):
+        return self._spawn(
+            [sys.executable, "-m", "uvicorn", "--factory", "app.main:create_app", "--port", str(port)],
             DATABASE_URL=self.db_url, PAYMENTS_URL=self.pay_url, STAFF_TOKENS=json.dumps(STAFF), WEBHOOK_TOKEN="",
-            ANTHROPIC_BASE_URL=f"http://127.0.0.1:{self.port + 2}", ANTHROPIC_API_KEY="fake")
+            ANTHROPIC_BASE_URL=f"http://127.0.0.1:{self.port + 2}", ANTHROPIC_API_KEY="fake", CEREBRAS_API_KEY="")
+
+    def start_copy(self, port):
+        process = self.launch(port)
         for _ in range(150):
             try:
-                if httpx2.get(self.url + "/readyz", timeout=1).status_code == 200:
-                    return
+                if httpx2.get(f"http://127.0.0.1:{port}/readyz", timeout=1).status_code == 200:
+                    return process
             except httpx2.HTTPError:
                 time.sleep(0.1)
         raise RuntimeError("service did not start")
+
+    def start(self):
+        self.app = self.start_copy(self.port)
 
     def kill(self):
         self.app.kill()      # SIGKILL: no clean-up code runs
