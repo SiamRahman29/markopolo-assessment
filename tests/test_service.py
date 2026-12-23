@@ -112,6 +112,7 @@ def test_bad_input_and_reused_id():
     async def t(app, client):
         assert (await client.post("/webhook", json=ev(tenant="other"))).status_code == 422
         assert (await client.post("/webhook", json=ev(phone="12345"))).status_code == 422
+        assert (await client.post("/webhook", json=ev("x" * 200_000))).status_code == 413
         assert (await client.post("/webhook", json=ev("a", eid="x"))).status_code == 200
         assert (await client.post("/webhook", json=ev("b", eid="x"))).status_code == 409
     run(t)

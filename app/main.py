@@ -63,6 +63,13 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
     app = FastAPI(title="Support agent", lifespan=lifespan)
     app.state.db, app.state.service = db, service
 
+    @app.middleware("http")
+    async def limit_size(request: Request, call_next):
+        size = request.headers.get("content-length", "")
+        if request.method == "POST" and not (size.isdigit() and int(size) <= 100_000):
+            return JSONResponse({"detail": "send a body of at most 100 kB with Content-Length"}, 413)
+        return await call_next(request)
+
     # --- customers -------------------------------------------------------------------------------------
 
     @app.post("/webhook")
