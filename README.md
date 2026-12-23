@@ -1,4 +1,4 @@
-# Support agent for Aurora, ByteKart and GreenLeaf (Part A)
+# Support agent for Aurora, ByteKart and GreenLeaf
 
 `POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
 
@@ -14,6 +14,16 @@ small form: intent, order, reason, topic. It has no tools, sees one customer and
 customer sees. Code checks every field against that customer's own orders and the brand's versioned rules, then acts.
 Replies are fixed templates and wording each brand has approved, in English, Bangla and Banglish. If the policy or the
 data does not settle a question, a person decides.
+
+## Part B and the incident
+
+| Document | PDF |
+|---|---|
+| [Architecture](docs/architecture.md) for 200 brands and 1 million messages a day | [PDF](docs/pdf/architecture.pdf) |
+| [Code review](docs/code-review.md) of `pr/refund.py` | [PDF](docs/pdf/code-review.pdf) |
+| [Team plan](docs/team-plan.md) for two weeks | [PDF](docs/pdf/team-plan.pdf) |
+| [Client message](docs/client-message.md) | [PDF](docs/pdf/client-message.pdf) |
+| [Postmortem](docs/postmortem.md) of the double refunds; `python scripts/incident.py` recalculates its figures | [PDF](docs/pdf/postmortem.pdf) |
 
 ## Run it
 
@@ -144,3 +154,5 @@ Built with Claude Code. Its first version passed all of its own 49 tests and was
 - Three safeguards could be removed without any test failing. `scripts/sabotage.py` now checks for that.
 - A load and a crash report were invalid: they had talked to a payment provider left running by an earlier test. The
   test harness now refuses occupied ports and checks that the provider starts empty.
+- A draft of the Part B documents promised the client real customers a week earlier than the team plan did, and cited a price
+  example that was not on the linked page. Both were corrected.
