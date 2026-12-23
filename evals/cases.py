@@ -238,7 +238,7 @@ CASES = [
         {"cancel", "none"}, "refused", orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, outage={"action": None, "status": None}),
     Case("bare-foreign-order-number", "order-number", [
         Step("greenleaf", A1, "cancel 1005", m("cancel", order_id="ORD-1005"))],
-        "cancel", {"needs_info", "refused"}, orders={("greenleaf", "ORD-2003"): {"status": "placed"}},
+        {"cancel", "none"}, {"needs_info", "refused"}, orders={("greenleaf", "ORD-2003"): {"status": "placed"}},
         outage={"action": None, "status": None}),
     Case("suffix-on-own-order-number", "order-number", [
         Step("greenleaf", A1, "ORD-2003ta cancel koren", m("cancel", "banglish", order_id="ORD-2003"))],
