@@ -2,6 +2,13 @@
 
 `POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
 
+**Live:** <https://34-9-53-91.sslip.io> ([approvals page](https://34-9-53-91.sslip.io/approvals),
+[API reference](https://34-9-53-91.sslip.io/docs)). The staff token for the approvals page is in the submission email.
+
+```sh
+head -1 data/events.jsonl | curl -s https://34-9-53-91.sslip.io/webhook -H 'content-type: application/json' -d @-
+```
+
 **The model reads; code decides.** A model (Claude Haiku 5.5, with Qwen on Cerebras as backup) turns a message into a
 small form: intent, order, reason, topic. It has no tools, sees one customer and one brand, and writes nothing a
 customer sees. Code checks every field against that customer's own orders and the brand's versioned rules, then acts.
@@ -61,6 +68,14 @@ Replies that finish after the webhook call has ended (refund results, crash reco
 | [Chaos test](reports/chaostest.md) | Two copies, 7 kills and a database outage: every message answered, every refund paid once |
 | [Sabotage test](reports/sabotage.md) | 18 of 18 removed safeguards noticed by the tests |
 
+On the live server (e2-micro, real Claude calls, 23 December 2026):
+
+| Check | Result |
+|---|---|
+| 50 messages at once, 20 of them duplicates | All answered. 4.8 / 5.5 / 5.6 s (p50 / p95 / max), measured from outside |
+| Two approvers at once on each of 16 refunds | One wins, the other gets HTTP 409 |
+| Service killed with 4 refunds paid but unrecorded | All 16 paid once and each customer told once, 28 s after the restart |
+
 What still fails, and how each figure was measured, is in the reports. The model stand-in in the load, crash and chaos
 tests is local, so their latency is not Claude's; the live report has that.
 
@@ -114,7 +129,6 @@ workflow run with `rollback_to` set to an earlier commit. Schema changes are add
 - Messages and phone numbers are kept with no deletion schedule. During a Claude outage, message text also goes to
   Cerebras, which needs the client's agreement. Without `CEREBRAS_API_KEY` the service skips that step.
 - The Cerebras price is from third-party listings, not from a bill.
-- The Terraform file and the pipeline have been validated but not yet run against a real cloud account.
 - After a crash, unfinished work resumes when its lease ends, within about 50 seconds.
 
 ## AI tools
