@@ -1,6 +1,7 @@
 """Starts a private copy of the whole system (service, payment provider, fake model) for one test."""
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -20,13 +21,23 @@ class System:
         self.db_url, self.url = f"{SERVER}/{name}_test", f"http://127.0.0.1:{port}"
         self.pay_url = f"http://127.0.0.1:{port + 1}"
         self.port, self.procs = port, []
+        for p in range(port, port + 3):     # a process left over from another run would falsify this one
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", p)) == 0:
+                    raise RuntimeError(f"port {p} is in use; stop the process that holds it")
         with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as c:
             c.execute(f'DROP DATABASE IF EXISTS "{name}_test" WITH (FORCE)')
             c.execute(f'CREATE DATABASE "{name}_test"')
         self._spawn([sys.executable, "data/mock_payments.py"], PORT=str(port + 1))
         self._spawn([sys.executable, "scripts/fake_anthropic.py"], PORT=str(port + 2), DELAY_S=model_delay,
                     FAIL_RATE=fail_rate)
-        self.start()
+        try:
+            self.start()
+            if self.provider_refunds():
+                raise RuntimeError("the payment provider did not start empty")
+        except BaseException:
+            self.stop()
+            raise
 
     def _spawn(self, cmd, **env):
         p = subprocess.Popen(cmd, cwd=ROOT, env={**os.environ, **env}, stdout=subprocess.DEVNULL,
@@ -60,6 +71,8 @@ class System:
     def stop(self):
         for p in self.procs:
             p.kill()
+        for p in self.procs:
+            p.wait()
 
     def sql(self, q, *args):
         with psycopg.connect(self.db_url, row_factory=psycopg.rows.dict_row) as c:
