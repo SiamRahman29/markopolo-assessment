@@ -113,9 +113,9 @@ T = {
         "অর্ডার {order_id}-এর রিফান্ড অনুমোদিত, কিন্তু পেমেন্টে দেরি হচ্ছে। আমাদের একজন সহকর্মী দেখছেন এবং যোগাযোগ করবেন।",
         "Order {order_id} er refund approve hoyeche, kintu payment e deri hocche. Ekjon team member dekhchen ar jogajog korben."),
     "refund_exists_succeeded": (
-        "The refund of {amount} for order {order_id} has already been sent to your original payment method.",
-        "অর্ডার {order_id}-এর {amount} রিফান্ড আগেই আপনার মূল পেমেন্ট মাধ্যমে পাঠানো হয়েছে।",
-        "Order {order_id} er {amount} refund agei apnar original payment method e pathano hoyeche."),
+        "The refund of {amount} for order {order_id} has already been sent.",
+        "অর্ডার {order_id}-এর {amount} রিফান্ড আগেই পাঠানো হয়েছে।",
+        "Order {order_id} er {amount} refund agei pathano hoyeche."),
     "refund_exists_rejected": (
         "A team member has already reviewed the refund for order {order_id} and did not approve it. I have asked them to contact you.",
         "অর্ডার {order_id}-এর রিফান্ড আমাদের একজন সহকর্মী দেখেছেন এবং অনুমোদন করেননি। আপনার সঙ্গে যোগাযোগ করতে বলেছি।",
@@ -133,9 +133,9 @@ T = {
         "আমি অর্ডারের অবস্থা, বাতিল, ঠিকানা পরিবর্তন, রিফান্ড ও নীতিমালা নিয়ে সাহায্য করতে পারি, অথবা আমাদের টিমের কাছে পাঠাতে পারি। কী দরকার জানান।",
         "Ami order status, cancel, address change, refund ar policy niye help korte pari, ba team member er kache pathate pari. Ki dorkar janan."),
     "refund_done": (
-        "Your refund of {amount} for order {order_id} has been sent to your original payment method.",
-        "অর্ডার {order_id}-এর {amount} রিফান্ড আপনার মূল পেমেন্ট মাধ্যমে পাঠানো হয়েছে।",
-        "Order {order_id} er {amount} refund apnar original payment method e pathano hoyeche."),
+        "Your refund of {amount} for order {order_id} has been sent.",
+        "অর্ডার {order_id}-এর {amount} রিফান্ড পাঠানো হয়েছে।",
+        "Order {order_id} er {amount} refund pathano hoyeche."),
     "refund_rejected": (
         "A team member reviewed your refund request for order {order_id} and could not approve it. Reply here if you want to talk to them.",
         "অর্ডার {order_id}-এর রিফান্ডের অনুরোধটি আমাদের একজন সহকর্মী দেখেছেন এবং অনুমোদন করতে পারেননি। কথা বলতে চাইলে এখানে লিখুন।",
