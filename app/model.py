@@ -20,8 +20,8 @@ from .text import has_bangla
 Language = Literal["en", "bn", "banglish"]
 
 # USD per million input, output tokens. Claude: platform.claude.com/docs/en/about-claude/pricing (prompts up to
-# 100K tokens). gpt-oss-120b on Cerebras: third-party listings; confirm on your Cerebras bill.
-PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00), "gpt-oss-120b": (0.35, 0.75)}
+# 100K tokens). qwen-3.8-27b on Cerebras: third-party listings, October 2026; confirm on your bill.
+PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00), "qwen-3.8-27b": (0.99, 1.49)}
 
 
 class Understanding(BaseModel):

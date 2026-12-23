@@ -28,7 +28,7 @@ class Settings:
         default_factory=lambda: float(os.environ.get("MODEL_DAILY_BUDGET_USD", "5")))
 
     # Second provider, used when the main one fails. Empty key = go straight to keywords.
-    backup_model: str = field(default_factory=lambda: os.environ.get("BACKUP_MODEL", "gpt-oss-120b"))
+    backup_model: str = field(default_factory=lambda: os.environ.get("BACKUP_MODEL", "qwen-3.8-27b"))
     backup_api_key: str = field(default_factory=lambda: os.environ.get("CEREBRAS_API_KEY", ""))
     backup_url: str = field(default_factory=lambda: os.environ.get("BACKUP_URL", "https://api.cerebras.ai/v1"))
 

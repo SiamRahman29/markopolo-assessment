@@ -60,6 +60,18 @@ def ensure_database(dsn):
             c.execute(f'CREATE DATABASE "{name}"')
 
 
+_next = 0.0
+
+
+async def pace(mode):
+    """The backup account allows 150,000 tokens a minute, so start at most one message a second (not timed)."""
+    global _next
+    if mode == "backup":
+        now = time.monotonic()
+        _next = max(now, _next + 1.0)
+        await asyncio.sleep(_next - now)
+
+
 async def state(db):
     async with db.system() as c:
         orders = await (await c.execute("SELECT * FROM orders")).fetchall()
@@ -78,6 +90,7 @@ async def run_case(case: Case, app, client, mode) -> dict:
     before, _, _ = await state(db)
 
     async def send(i, s):
+        await pace(mode)
         t = time.monotonic()
         r = await client.post("/webhook", json={
             "event_id": s.id or f"{case.id}-{i}", "tenant": s.tenant, "from": s.phone,
