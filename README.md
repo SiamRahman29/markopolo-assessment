@@ -75,6 +75,7 @@ On the live server (e2-micro, real Claude calls, 23 December 2026):
 | 50 messages at once, 20 of them duplicates | All answered. 4.8 / 5.5 / 5.6 s (p50 / p95 / max), measured from outside |
 | Two approvers at once on each of 16 refunds | One wins, the other gets HTTP 409 |
 | Service killed with 4 refunds paid but unrecorded | All 16 paid once and each customer told once, 28 s after the restart |
+| Rollback to the previous release, then forward again | Live after 46 s and 36 s from the request. Stored messages kept |
 
 What still fails, and how each figure was measured, is in the reports. The model stand-in in the load, crash and chaos
 tests is local, so their latency is not Claude's; the live report has that.
@@ -129,6 +130,8 @@ workflow run with `rollback_to` set to an earlier commit. Schema changes are add
 - Messages and phone numbers are kept with no deletion schedule. During a Claude outage, message text also goes to
   Cerebras, which needs the client's agreement. Without `CEREBRAS_API_KEY` the service skips that step.
 - The Cerebras price is from third-party listings, not from a bill.
+- One copy of the service runs, so a release or rollback interrupts it briefly (health checks failed for part of the
+  switch). The channel must resend a message that got no answer; resending is safe.
 - After a crash, unfinished work resumes when its lease ends, within about 50 seconds.
 
 ## AI tools
