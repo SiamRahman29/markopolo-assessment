@@ -187,6 +187,18 @@ def test_policy_takes_effect_by_date_without_restart():
     run(t)
 
 
+def test_a_huge_seq_does_not_block_a_customer_for_ever():
+    async def t(app, client):
+        app.state.service.model.result = dict(language="en", intent="cancel", order_id="ORD-2003")
+        async def send(text, seq, at):
+            r = await client.post("/webhook", json=ev(text, "greenleaf", seq=seq, at=f"2026-12-21T{at}:00+06:00"))
+            return r.json()["action"]["status"]
+        await send("is anyone there", 2**31 - 1, "10:00")
+        assert await send("cancel ORD-2003", 2, "10:05") == "refused"      # may be a real late message
+        assert await send("cancel ORD-2003", 3, "10:30") == "done"
+    run(t)
+
+
 def test_policy_upload_rejects_mistakes():
     async def t(app, client):
         text = {"en": "Return within 14 days.", "bn": "১৪ দিনের মধ্যে ফেরত দিন।", "banglish": "14 din er moddhe ferot din."}

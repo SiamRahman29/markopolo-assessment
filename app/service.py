@@ -228,7 +228,11 @@ class Service:
             auto_total = (await (await c.execute(
                 """SELECT coalesce(sum(amount_bdt), 0) AS bdt FROM refunds
                    WHERE decided_by = 'policy-engine' AND created_at > now() - interval '30 days'""")).fetchone())["bdt"]
-            later = await (await c.execute("SELECT body FROM events WHERE seq > %s", (e.seq,))).fetchall()
+            # A higher seq that was sent well before this message is a numbering fault. Without the time check, one
+            # message with a huge seq would block this customer's changes for ever.
+            later = await (await c.execute(
+                "SELECT body FROM events WHERE seq > %s AND sent_at > %s::timestamptz - interval '10 minutes'",
+                (e.seq, e.sent_at))).fetchall()
             superseded = any(not only_polite(x["body"]) for x in later)
             policy = snap["policy"]
             d = decide(u, Context(
