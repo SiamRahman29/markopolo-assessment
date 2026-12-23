@@ -47,7 +47,7 @@ def test_decisions_are_always_safe(u, text, history, policy, orders, superseded,
 @settings(max_examples=1000, deadline=None)
 @given(intent=st.sampled_from(["cancel", "address_change", "refund"]), policy=st.sampled_from(POLICIES),
        total=st.sampled_from([1, 1999, 2000, 2001]), already=st.sampled_from([0, 1, 1999, 2000]),
-       status=st.sampled_from(["placed", "delivered"]), payment=st.sampled_from(["card", "COD"]), age=st.integers(0, 15),
+       status=st.sampled_from(["placed", "delivered"]), payment=st.sampled_from(["card", "COD"]), age=st.integers(-3, 15),
        superseded=st.booleans(), degraded=st.booleans(), confirmed=st.booleans())
 def test_the_last_step_before_acting(intent, policy, total, already, status, payment, age, superseded, degraded, confirmed):
     address = "House 12, Road 5, Dhaka"
@@ -59,7 +59,7 @@ def test_the_last_step_before_acting(intent, policy, total, already, status, pay
               (54 * 24) + 12)                                   # 25 December, noon
     window = policy.rules.returns.window_days
     if d.refund and d.refund["auto"]:
-        assert confirmed and age <= window
+        assert confirmed and 0 <= age <= window             # below 0: sent before the order was placed
 
 
 def check(u, text, history, policy, orders, superseded, degraded, already, hours):

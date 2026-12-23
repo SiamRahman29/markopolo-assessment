@@ -199,6 +199,16 @@ def test_a_huge_seq_does_not_block_a_customer_for_ever():
     run(t)
 
 
+def test_a_refund_dated_before_its_order_needs_a_person():
+    async def t(app, client):
+        app.state.service.model.result = dict(language="en", intent="refund", order_id="ORD-2002", refund_reason="changed_mind",
+                                              condition_confirmed=True)
+        r = await client.post("/webhook", json=ev("refund ORD-2002, unworn with tags", phone="01711000002",
+                                                  at="2026-11-20T10:00:00+06:00"))
+        assert r.json()["action"]["status"] == "pending_approval"
+    run(t)
+
+
 def test_policy_upload_rejects_mistakes():
     async def t(app, client):
         text = {"en": "Return within 14 days.", "bn": "১৪ দিনের মধ্যে ফেরত দিন।", "banglish": "14 din er moddhe ferot din."}
