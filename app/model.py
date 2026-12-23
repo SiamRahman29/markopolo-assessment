@@ -126,11 +126,11 @@ class Provider:
 
 
 class ClaudeModel(Provider):
-    _client = None
+    def __init__(self, name, timeout_s):
+        super().__init__(name, timeout_s)
+        self._client = anthropic.AsyncAnthropic(timeout=timeout_s, max_retries=1)
 
     async def _call(self, payload):
-        if self._client is None:
-            self._client = anthropic.AsyncAnthropic(timeout=self.timeout_s, max_retries=1)
         r = await self._client.messages.create(
             model=self.name, max_tokens=3000, system=SYSTEM,
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": FORM_SCHEMA}},
