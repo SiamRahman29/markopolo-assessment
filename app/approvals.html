@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refund approvals</title>
+<style>
+ :root{color-scheme:light dark;--line:#8885;--mute:#777}
+ body{font:16px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}
+ form,.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+ article{border:1px solid var(--line);border-radius:8px;padding:1rem;margin:1rem 0}
+ h2{font-size:1.1rem;margin:0} blockquote{margin:.5rem 0;padding-left:.75rem;border-left:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+ .meta{color:var(--mute);font-size:.9rem} button,input[type=password],input[type=text]{font:inherit;padding:.4rem .8rem}
+ input[type=text]{flex:1;min-width:10rem} #msg{min-height:1.5rem}
+</style></head><body>
+<h1>Refund approvals</h1>
+<form id="login"><label for="token">Staff token</label><input id="token" type="password" autocomplete="off" required><button>Load</button></form>
+<p id="msg" role="status"></p>
+<section id="pending"></section>
+<h1>Refunds needing attention</h1><section id="stuck"></section>
+<h1>Customers waiting for a person</h1><section id="handovers"></section>
+<script>
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem("token") || "";
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+async function api(path, body) {
+  const r = await fetch(path, {method: body ? "POST" : "GET", body: body && JSON.stringify(body),
+    headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"}});
+  const data = await r.json();
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed (" + r.status + ")");
+  return data;
+}
+function act(card, path, body) {
+  card.querySelectorAll("button").forEach(b => b.disabled = true);
+  api(path, body).then(r => load("Saved: " + r.status)).catch(e => load(e.message));
+}
+function refundCard(r) {
+  const card = el("article");
+  card.append(el("h2", `${r.tenant} · ${r.order_id} · BDT ${r.amount_bdt.toLocaleString()}`),
+    el("p", `${r.item} × ${r.qty} · ordered ${r.order_date || "unknown"} · ${r.order_status} · ${r.payment} · ${r.phone}`, "meta"),
+    el("p", `Reason: ${r.reason}. Policy version ${r.policy_version}.`), el("blockquote", r.customer_message));
+  const ul = el("ul"); r.notes.forEach(n => ul.append(el("li", n))); card.append(ul);
+  if (r.last_error) card.append(el("p", r.last_error));
+  const row = el("div", null, "row"), note = el("input");
+  note.type = "text"; note.placeholder = "Note (optional)"; note.setAttribute("aria-label", "Note");
+  let photo;
+  if (r.photo_required && r.status === "pending_approval") {
+    const l = el("label"); photo = el("input"); photo.type = "checkbox"; l.append(photo, " I have checked the photo"); row.append(l);
+  }
+  row.append(note);
+  for (const verb of r.status === "pending_approval" ? ["approve", "reject"] : ["retry"]) {
+    const b = el("button", verb[0].toUpperCase() + verb.slice(1));
+    b.onclick = () => act(card, `/api/refunds/${r.id}/${verb}`, {note: note.value, photo_checked: !!photo?.checked});
+    row.append(b);
+  }
+  card.append(row); return card;
+}
+function handoverCard(h) {
+  const card = el("article"); card.append(el("h2", `${h.tenant} · ${h.phone}`));
+  h.entries.forEach(e => card.append(el("p", `${e.order_id || "no order"}: ${e.reason}`, "meta"), el("blockquote", e.text)));
+  const b = el("button", "Mark as handled"); b.onclick = () => act(card, `/api/handovers/${h.id}/close`, {}); card.append(b); return card;
+}
+async function load(message) {
+  try {
+    const [p, s, h] = await Promise.all([api("/api/refunds?status=pending_approval"), api("/api/refunds?status=needs_attention"), api("/api/handovers")]);
+    for (const [id, rows, make] of [["pending", p, refundCard], ["stuck", s, refundCard], ["handovers", h, handoverCard]])
+      $(id).replaceChildren(...(rows.length ? rows.map(make) : [el("p", "Nothing here.", "meta")]));
+    sessionStorage.setItem("token", token); $("msg").textContent = message || "";
+  } catch (e) { $("msg").textContent = e.message; }
+}
+$("login").onsubmit = e => { e.preventDefault(); token = $("token").value; load(); };
+if (token) load();
+</script></body></html>
