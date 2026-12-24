@@ -105,18 +105,29 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
 
     Who = Annotated[Staff, Depends(staff)]
 
-    page = Path(__file__).with_name("approvals.html").read_text()
-    # Only the page's own script and style may run, so customer text can never become code.
-    allowed = {tag: "sha256-" + base64.b64encode(hashlib.sha256(
-        page.split(f"<{tag}>")[1].split(f"</{tag}>")[0].encode()).digest()).decode() for tag in ("script", "style")}
-
-    @app.get("/approvals", response_class=HTMLResponse)
-    async def approvals_page():
-        return HTMLResponse(page, headers={
+    def _html_page(filename: str) -> HTMLResponse:
+        content = Path(__file__).with_name(filename).read_text()
+        # Only the page's own script and style may run, so customer text can never become code.
+        allowed = {tag: "sha256-" + base64.b64encode(hashlib.sha256(
+            content.split(f"<{tag}>")[1].split(f"</{tag}>")[0].encode()).digest()).decode()
+            for tag in ("script", "style")}
+        return HTMLResponse(content, headers={
             "Content-Security-Policy": f"default-src 'none'; connect-src 'self'; script-src '{allowed['script']}'; "
                                        f"style-src '{allowed['style']}'; base-uri 'none'; form-action 'none'; "
                                        "frame-ancestors 'none'",
             "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"})
+
+    approvals_html = _html_page("approvals.html")
+    playground_html = _html_page("playground.html")
+
+    @app.get("/", response_class=HTMLResponse)
+    @app.get("/playground", response_class=HTMLResponse)
+    async def playground_page():
+        return playground_html
+
+    @app.get("/approvals", response_class=HTMLResponse)
+    async def approvals_page():
+        return approvals_html
 
     @app.get("/api/refunds")
     async def refunds(who: Who, status: str = "pending_approval"):
