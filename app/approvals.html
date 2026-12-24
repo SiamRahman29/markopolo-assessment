@@ -1,70 +1,159 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Refund approvals</title>
+<title>Staff approvals</title>
 <style>
- :root{color-scheme:light dark;--line:#8885;--mute:#777}
- body{font:16px/1.5 system-ui,sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem}
- form,.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
- article{border:1px solid var(--line);border-radius:8px;padding:1rem;margin:1rem 0}
- h2{font-size:1.1rem;margin:0} blockquote{margin:.5rem 0;padding-left:.75rem;border-left:3px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
- .meta{color:var(--mute);font-size:.9rem} button,input[type=password],input[type=text]{font:inherit;padding:.4rem .8rem}
- input[type=text]{flex:1;min-width:10rem} #msg{min-height:1.5rem}
+  :root{color-scheme:light dark;--line:#8884;--mute:#777;--bg:#f6f7f9;--card:#fff;--user:#0b57d0;--user-fg:#fff;--bot:#e9eef6;--bot-fg:#111}
+  @media(prefers-color-scheme:dark){:root{--bg:#121316;--card:#1b1d22;--user:#3b82f6;--user-fg:#fff;--bot:#262930;--bot-fg:#eee;--mute:#9aa0a6}}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{font:15px/1.5 system-ui,-apple-system,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem;background:var(--bg);overflow-wrap:anywhere}
+  header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+  h1{font-size:1.25rem;margin:0}
+  h2{font-size:1.05rem;margin:1.75rem 0 0}
+  h3{font-size:1rem;margin:0}
+  nav a{color:inherit;opacity:.85;font-size:.9rem}
+  .intro{margin:0 0 1rem}
+  .panel,article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.75rem 0}
+  .hint{font-size:.82rem;color:var(--mute);margin:.25rem 0 0}
+  label{font-size:.82rem;color:var(--mute)}
+  label.check{display:flex;gap:.5rem;align-items:center;font-size:.9rem;color:inherit;flex-basis:100%}
+  input,button{font:inherit}
+  input[type=password],input[type=text]{flex:1 1 14rem;min-width:0;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit}
+  button{padding:.45rem .9rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;cursor:pointer}
+  button.primary{background:var(--user);color:var(--user-fg);border-color:transparent;font-weight:600}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.75rem}
+  .head{display:flex;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap;align-items:baseline}
+  .amount{font-weight:600}
+  dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem 1rem;margin:.75rem 0}
+  dt{font-size:.78rem;color:var(--mute)} dd{margin:0}
+  blockquote{margin:.2rem 0 .75rem;padding:.5rem .75rem;border-left:3px solid var(--line);background:var(--bot);color:var(--bot-fg);border-radius:0 6px 6px 0;white-space:pre-wrap}
+  ul{margin:.2rem 0 0;padding-left:1.2rem}
+  #msg:not(:empty){border:1px solid var(--line);border-radius:6px;padding:.5rem .75rem}
+  #msg.err,.err{color:#d93025}
 </style></head><body>
-<h1>Refund approvals</h1>
-<form id="login"><label for="token">Staff token</label><input id="token" type="password" autocomplete="off" required><button>Load</button></form>
+<header>
+  <h1>Staff approvals</h1>
+  <nav><a href="/playground">Playground</a></nav>
+</header>
+<p class="intro">Review refunds the agent could not approve alone, and follow up with customers who need a person.</p>
+
+<form id="login" class="panel">
+  <label for="token">Staff token</label>
+  <div class="row">
+    <input id="token" type="password" autocomplete="off" required aria-describedby="token-hint">
+    <button class="primary">Sign in</button>
+  </div>
+  <p id="token-hint" class="hint">Your token decides which brands you can see.</p>
+</form>
 <p id="msg" role="status"></p>
-<section id="pending"></section>
-<h1>Refunds needing attention</h1><section id="stuck"></section>
-<h1>Customers waiting for a person</h1><section id="handovers"></section>
+
+<main id="work" hidden>
+  <div class="row">
+    <button id="refresh" type="button">Refresh</button>
+    <button id="signout" type="button">Sign out</button>
+  </div>
+  <h2>Refunds to approve (<span id="pending-n">0</span>)</h2>
+  <p class="hint">Approving sends the refund to the payment provider. Rejecting tells the customer.</p>
+  <section id="pending"></section>
+  <h2>Refunds needing attention (<span id="stuck-n">0</span>)</h2>
+  <p class="hint">Approved, but the payment could not be confirmed. Check with the payment provider before you retry.</p>
+  <section id="stuck"></section>
+  <h2>Customers waiting for a person (<span id="handovers-n">0</span>)</h2>
+  <p class="hint">Contact the customer first, then mark the conversation as handled.</p>
+  <section id="handovers"></section>
+</main>
+
 <script>
 const $ = id => document.getElementById(id);
 let token = sessionStorage.getItem("token") || "";
+const BRANDS = {aurora: "Aurora", bytekart: "ByteKart", greenleaf: "GreenLeaf"};
+const SAVED = {approved: "Refund approved.", rejected: "Refund rejected.", closed: "Marked as handled."};
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const words = s => String(s ?? "unknown").replaceAll("_", " ");
+const when = s => s ? new Date(s).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "unknown";
+
 async function api(path, body) {
   const r = await fetch(path, {method: body ? "POST" : "GET", body: body && JSON.stringify(body),
     headers: {Authorization: "Bearer " + token, "Content-Type": "application/json"}});
-  const data = await r.json();
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed (" + r.status + ")");
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error(r.status === 401 ? "That staff token was not accepted."
+      : typeof data.detail === "string" ? data.detail : `Request failed (${r.status}).`);
+    e.status = r.status;
+    throw e;
+  }
   return data;
 }
+function show(text, bad) { $("msg").textContent = text || ""; $("msg").className = bad ? "err" : ""; }
+function signedIn(yes) { $("login").hidden = yes; $("work").hidden = !yes; }
 function act(card, path, body) {
   card.querySelectorAll("button").forEach(b => b.disabled = true);
-  api(path, body).then(r => load("Saved: " + r.status)).catch(e => load(e.message));
+  api(path, body).then(r => load(SAVED[r.status] || "Saved.")).catch(e => load(e.message, true));
 }
+function facts(pairs) {
+  const dl = el("dl");
+  for (const [k, v] of pairs) { const d = el("div"); d.append(el("dt", k), el("dd", v)); dl.append(d); }
+  return dl;
+}
+function button(text, cls, onclick) { const b = el("button", text, cls); b.type = "button"; b.onclick = onclick; return b; }
+
 function refundCard(r) {
-  const card = el("article");
-  card.append(el("h2", `${r.tenant} · ${r.order_id} · BDT ${r.amount_bdt.toLocaleString()}`),
-    el("p", `${r.item} × ${r.qty} · ordered ${r.order_date || "unknown"} · ${r.order_status} · ${r.payment} · ${r.phone}`, "meta"),
-    el("p", `Reason: ${r.reason}. Policy version ${r.policy_version}.`), el("blockquote", r.customer_message));
-  const ul = el("ul"); r.notes.forEach(n => ul.append(el("li", n))); card.append(ul);
-  if (r.last_error) card.append(el("p", r.last_error));
+  const card = el("article"), head = el("div", null, "head"), pending = r.status === "pending_approval";
+  head.append(el("h3", `${BRANDS[r.tenant] || r.tenant} · ${r.order_id}`), el("span", `BDT ${r.amount_bdt.toLocaleString()}`, "amount"));
+  card.append(head, facts([["Item", `${r.item} × ${r.qty}`], ["Reason", words(r.reason)], ["Customer", r.phone],
+    ["Ordered", r.order_date || "unknown"], ["Order status", words(r.order_status)], ["Paid by", r.payment || "unknown"],
+    ["Requested", when(r.created_at)], ["Policy version", r.policy_version]]),
+    el("div", "Customer message", "hint"), el("blockquote", r.customer_message));
+  if (r.notes.length) {
+    const ul = el("ul"); r.notes.forEach(n => ul.append(el("li", n)));
+    card.append(el("div", pending ? "Check before deciding" : "Notes", "hint"), ul);
+  }
+  if (r.last_error) card.append(el("p", `Payment error: ${r.last_error}`, "err"));
   const row = el("div", null, "row"), note = el("input");
-  note.type = "text"; note.placeholder = "Note (optional)"; note.setAttribute("aria-label", "Note");
+  note.type = "text"; note.maxLength = 500; note.placeholder = "Note (optional)"; note.setAttribute("aria-label", "Note (optional)");
   let photo;
-  if (r.photo_required && r.status === "pending_approval") {
-    const l = el("label"); photo = el("input"); photo.type = "checkbox"; l.append(photo, " I have checked the photo"); row.append(l);
+  const decide = verb => () => act(card, `/api/refunds/${r.id}/${verb}`, {note: note.value, photo_checked: !!photo?.checked});
+  const main = button(pending ? "Approve" : "Retry payment", "primary", decide(pending ? "approve" : "retry"));
+  if (r.photo_required && pending) {
+    const l = el("label", null, "check"); photo = el("input"); photo.type = "checkbox";
+    l.append(photo, "I have checked the customer’s photo (required to approve)"); row.append(l);
+    main.disabled = true; photo.onchange = () => main.disabled = !photo.checked;
   }
-  row.append(note);
-  for (const verb of r.status === "pending_approval" ? ["approve", "reject"] : ["retry"]) {
-    const b = el("button", verb[0].toUpperCase() + verb.slice(1));
-    b.onclick = () => act(card, `/api/refunds/${r.id}/${verb}`, {note: note.value, photo_checked: !!photo?.checked});
-    row.append(b);
-  }
-  card.append(row); return card;
+  row.append(note, main);
+  if (pending) row.append(button("Reject", "", decide("reject")));
+  card.append(row);
+  return card;
 }
 function handoverCard(h) {
-  const card = el("article"); card.append(el("h2", `${h.tenant} · ${h.phone}`));
-  h.entries.forEach(e => card.append(el("p", `${e.order_id || "no order"}: ${e.reason}`, "meta"), el("blockquote", e.text)));
-  const b = el("button", "Mark as handled"); b.onclick = () => act(card, `/api/handovers/${h.id}/close`, {}); card.append(b); return card;
+  const card = el("article");
+  card.append(el("h3", `${BRANDS[h.tenant] || h.tenant} · ${h.phone}`));
+  h.entries.forEach(e => card.append(el("p", `${when(e.at)} · ${e.order_id || "No order"} · ${e.reason}`, "hint"), el("blockquote", e.text)));
+  card.append(button("Mark as handled", "", () => act(card, `/api/handovers/${h.id}/close`, {})));
+  return card;
 }
-async function load(message) {
+async function load(message, bad) {
   try {
     const [p, s, h] = await Promise.all([api("/api/refunds?status=pending_approval"), api("/api/refunds?status=needs_attention"), api("/api/handovers")]);
-    for (const [id, rows, make] of [["pending", p, refundCard], ["stuck", s, refundCard], ["handovers", h, handoverCard]])
-      $(id).replaceChildren(...(rows.length ? rows.map(make) : [el("p", "Nothing here.", "meta")]));
-    sessionStorage.setItem("token", token); $("msg").textContent = message || "";
-  } catch (e) { $("msg").textContent = e.message; }
+    for (const [id, rows, make] of [["pending", p, refundCard], ["stuck", s, refundCard], ["handovers", h, handoverCard]]) {
+      $(id).replaceChildren(...(rows.length ? rows.map(make) : [el("p", "Nothing waiting.", "panel hint")]));
+      $(id + "-n").textContent = rows.length;
+    }
+    sessionStorage.setItem("token", token);
+    $("token").value = "";
+    signedIn(true); show(message, bad);
+  } catch (e) {
+    if (e.status === 401) signOut();
+    show(e.status ? e.message : "Could not load the page data. Check your connection and try again.", true);
+  }
 }
-$("login").onsubmit = e => { e.preventDefault(); token = $("token").value; load(); };
+function signOut() {
+  token = ""; sessionStorage.removeItem("token");
+  for (const id of ["pending", "stuck", "handovers"]) $(id).replaceChildren();
+  signedIn(false); show("");
+}
+$("login").onsubmit = e => { e.preventDefault(); token = $("token").value.trim(); load(); };
+$("refresh").onclick = () => load("Up to date.");
+$("signout").onclick = signOut;
 if (token) load();
 </script></body></html>
