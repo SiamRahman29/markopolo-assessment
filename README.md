@@ -2,8 +2,11 @@
 
 `POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
 
-**Live:** <https://34-9-53-91.sslip.io> ([approvals page](https://34-9-53-91.sslip.io/approvals),
-[API reference](https://34-9-53-91.sslip.io/docs)). The staff token for the approvals page is in the submission email.
+**Live:** [playground](https://34-9-53-91.sslip.io/playground), [approvals page](https://34-9-53-91.sslip.io/approvals),
+[API reference](https://34-9-53-91.sslip.io/docs). The staff token for the approvals page is in the submission email.
+
+In the playground you write to the agent as a customer and see its reply. It uses the live `/webhook`, so order changes
+and refund requests are saved. To send a sample event from the command line instead:
 
 ```sh
 head -1 data/events.jsonl | curl -s https://34-9-53-91.sslip.io/webhook -H 'content-type: application/json' -d @-
@@ -35,6 +38,7 @@ docker compose up -d --build --wait
 head -1 data/events.jsonl | curl -s localhost:8000/webhook -H 'content-type: application/json' -d @-
 ```
 
+Playground: <http://localhost:8000/playground>.
 Approvals page: <http://localhost:8000/approvals>, token `dev-rina` (all brands) or `dev-karim` (Aurora only).
 API reference: <http://localhost:8000/docs>.
 
