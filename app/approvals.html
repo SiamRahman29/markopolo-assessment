@@ -105,6 +105,15 @@ function refundCard(r) {
     ["Ordered", r.order_date || "unknown"], ["Order status", words(r.order_status)], ["Paid by", r.payment || "unknown"],
     ["Requested", when(r.created_at)], ["Policy version", r.policy_version]]),
     el("div", "Customer message", "hint"), el("blockquote", r.customer_message));
+  const withdrawn = pending ? r.withdrawals : [], later = r.later_messages.filter(m => !withdrawn.some(w => w.text === m.text));
+  if (withdrawn.length) {
+    card.append(el("p", "The customer may no longer want this refund. They wrote:", "err"));
+    withdrawn.forEach(w => card.append(el("blockquote", w.text)));
+  }
+  if (later.length) {
+    card.append(el("div", "Later messages from this customer", "hint"));
+    later.forEach(m => card.append(el("blockquote", m.text)));
+  }
   if (r.notes.length) {
     const ul = el("ul"); r.notes.forEach(n => ul.append(el("li", n)));
     card.append(el("div", pending ? "Check before deciding" : "Notes", "hint"), ul);
@@ -112,14 +121,18 @@ function refundCard(r) {
   if (r.last_error) card.append(el("p", `Payment error: ${r.last_error}`, "err"));
   const row = el("div", null, "row"), note = el("input");
   note.type = "text"; note.maxLength = 500; note.placeholder = "Note (optional)"; note.setAttribute("aria-label", "Note (optional)");
-  let photo;
-  const decide = verb => () => act(card, `/api/refunds/${r.id}/${verb}`, {note: note.value, photo_checked: !!photo?.checked});
+  const checks = [];
+  const decide = verb => () => act(card, `/api/refunds/${r.id}/${verb}`, {note: note.value,
+    photo_checked: !!photo?.checked, withdrawals_seen: withdrawn.length});
   const main = button(pending ? "Approve" : "Retry payment", "primary", decide(pending ? "approve" : "retry"));
-  if (r.photo_required && pending) {
-    const l = el("label", null, "check"); photo = el("input"); photo.type = "checkbox";
-    l.append(photo, "I have checked the customer’s photo (required to approve)"); row.append(l);
-    main.disabled = true; photo.onchange = () => main.disabled = !photo.checked;
+  function mustCheck(text) {
+    const l = el("label", null, "check"), box = el("input"); box.type = "checkbox";
+    l.append(box, text); row.append(l); checks.push(box);
+    main.disabled = true; box.onchange = () => main.disabled = !checks.every(c => c.checked);
+    return box;
   }
+  const photo = r.photo_required && pending ? mustCheck("I have checked the customer’s photo (required to approve)") : null;
+  if (withdrawn.length) mustCheck("The customer still wants this refund (required to approve)");
   row.append(note, main);
   if (pending) row.append(button("Reject", "", decide("reject")));
   card.append(row);
