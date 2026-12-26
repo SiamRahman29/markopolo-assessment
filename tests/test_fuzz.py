@@ -43,7 +43,7 @@ ORDER = st.fixed_dictionaries({
        refunds=st.dictionaries(st.sampled_from(IDS[:3]), st.sampled_from(REFUND_STATUSES), max_size=3))
 def test_decisions_are_always_safe(u, text, history, policy, orders, superseded, degraded, already, hours, refunds):
     check(u, text, history, policy, {k: {**v, "order_id": k} for k, v in orders.items()}, superseded, degraded, already, hours,
-          {k: {"status": v} for k, v in refunds.items() if k in orders})
+          {k: {"status": v} for k, v in refunds.items() if k in orders and orders[k]["total_bdt"]})     # a refund always has an amount
 
 
 # Random forms rarely get as far as moving money or changing an order. These start one step before it.

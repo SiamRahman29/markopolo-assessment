@@ -22,7 +22,7 @@ BREAKS = [   # (safeguard, file, original text, replacement)
     ("a wrong seq does not block for ever", "app/service.py", "- interval '10 minutes'", "- interval '100 years'"),
     ("a request cannot be older than its order", "app/engine.py", "timedelta(0) <= age < limit", "age < limit"),
     ("policy windows need the right unit", "app/policies.py", "if missing := used - {None} - windows(self.body, unit):", "if missing := {str(x) for x in used - {None}} - in_body:"),
-    ("'do not cancel' is not a cancellation", "app/engine.py", "and negated(ctx.text)", "and False"),
+    ("'do not cancel' is not a cancellation", "app/engine.py", "\"refund\") and negated(ctx.text):", "\"refund\") and False:"),
     ("late messages change nothing", "app/engine.py", "    if ctx.superseded:\n        return", "    if False:\n        return"),
     ("no changes without a model", "app/engine.py", "    if ctx.degraded:\n        return handover(f\"{u.intent}", "    if False:\n        return handover(f\"{u.intent}"),
     ("addresses must be complete", "app/engine.py", "if not _complete_address(address, ctx):", "if not address:"),
@@ -30,11 +30,18 @@ BREAKS = [   # (safeguard, file, original text, replacement)
     ("a photo is needed where the policy says so", "app/main.py", "if r and r[\"photo_required\"] and not", "if False and not"),
     ("ask the provider before paying", "app/refunds.py", "        if rows:\n", "        if False:\n"),
     ("the payment key never changes", "app/refunds.py", "f\"refund:{r['tenant']}:{r['order_id']}\"", "f\"refund:{r['id']}:{r['attempts']}\""),
-    ("only one approver wins", "app/main.py", "WHERE id = %s AND status = %s RETURNING *", "WHERE id = %s AND %s <> '' RETURNING *"),
+    ("only one approver wins", "app/main.py", "WHERE id = %s AND status = %s AND jsonb", "WHERE id = %s AND %s <> '' AND jsonb"),
     ("a reused event id is refused", "app/service.py", "if row[\"body_hash\"] != h:", "if False:"),
     ("the policy in force on the day applies", "app/policies.py", "AND effective_from <= %s\n", "AND %s IS NOT NULL\n"),
     ("policy wording is checked", "app/policies.py", "numbers(value) for lang", "set() for lang"),
     ("only one worker takes a refund", "app/refunds.py", "AND (lease_until IS NULL OR lease_until < now())", ""),
+    ("the customer must say the return condition", "app/engine.py", "if rules.returns.condition and not _confirmed(", "if False and not _confirmed("),
+    ("\"I wore it\" outweighs a confirmation", "app/text.py", "if any(_SPOILED.search(t) for t in rest):", "if False:"),
+    ("\"yes\" counts only after our question", "app/engine.py", "if plain_yes(ctx.text) and ctx.last_reply in questions:", "if plain_yes(ctx.text):"),
+    ("the approver has seen a withdrawal", "app/main.py", "AND jsonb_array_length(withdrawals) <= %s", "AND %s >= 0"),
+    ("a withdrawal is noticed without the model", "app/engine.py", "u.intent not in (\"order_status\", \"policy_question\") and negated(ctx.text))", "False)"),
+    ("a cancelled order is never called unchanged", "app/engine.py", "    if order[\"status\"] == \"cancelled\":\n        return person(", "    if False:\n        return person("),
+    ("a message can add a withdrawal, nothing else", "app/schema.sql", "GRANT UPDATE (withdrawals, updated_at) ON refunds", "GRANT UPDATE ON refunds"),
 ]
 
 

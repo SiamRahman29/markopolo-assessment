@@ -170,8 +170,8 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
                 if now is None:
                     raise HTTPException(404, "no such refund")
                 if now["status"] == before:
-                    raise HTTPException(409, "the customer may want to withdraw this request: read their new message, "
-                                             "then approve with withdrawals_seen set to the number you have read")
+                    raise HTTPException(409, "Not approved. The customer may want to withdraw this request: "
+                                             "read their new message below, then decide.")
                 raise HTTPException(409, f"already {now['status']} by {now['decided_by']} at {now['decided_at']}")
             if verb == "reject":
                 await notify(c, r, "refund_closed" if r["withdrawals"] else "refund_rejected")

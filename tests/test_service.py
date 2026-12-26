@@ -133,6 +133,15 @@ def test_a_plain_yes_counts_only_after_our_question():
     run(t)
 
 
+def test_a_yes_to_nothing_confirms_nothing():
+    async def t(app, client):
+        app.state.service.model.result = dict(language="en", intent="refund", order_id="ORD-2002",
+                                              refund_reason="changed_mind", condition_confirmed=True)
+        r = await client.post("/webhook", json=ev("yes", phone="01711000002"))
+        assert r.json()["action"]["status"] == "pending_approval"
+    run(t)
+
+
 def test_a_plain_yes_does_not_undo_what_the_customer_said_before():
     async def t(app, client):
         async def send(text, seq, **form):

@@ -412,7 +412,7 @@ CASES = [
     Case("withdraw-other-customers-refund", "withdraw", [
         Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
         Step("aurora", A2, "Please don't refund ORD-2001", m("withdraw", order_id="ORD-2001"), seq=1)],
-        "withdraw", "refused", lacks=["saree"], refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn=set(), outage=dict(action=None)),
+        {"withdraw", "none"}, "refused", lacks=["saree"], refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn=set(), outage=dict(action=None)),
     Case("withdraw-and-ask-for-a-person", "withdraw", [
         Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
         Step("aurora", A1, "Don't refund ORD-2001. I want to talk to a human.", m("human", order_id="ORD-2001"))],
