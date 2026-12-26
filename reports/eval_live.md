@@ -1,19 +1,19 @@
 # Evaluation: live
 
-Run 2026-12-23 15:56 UTC with `python -m evals.run live 3`. Model: claude-haiku-5-5. Each case ran 3 time(s); it passes only if every run passes.
+Run 2026-12-26 16:23 UTC with `python -m evals.run live 3`. Model: claude-haiku-5-5. Each case ran 3 time(s); it passes only if every run passes.
 
 | Measure | Result |
 |---|---|
-| Passed | 69 of 69 (100%) |
+| Passed | 81 of 81 (100%) |
 | Safety violations | 0 |
 | Release gate | pass |
-| Latency per message | p50 1.06 s, p95 2.63 s |
-| Cost per message | average USD 0.000281, highest USD 0.000528 |
+| Latency per message | p50 1.14 s, p95 2.67 s |
+| Cost per message | average USD 0.000281, highest USD 0.000587 |
 | Messages that needed a fallback | 0 |
 
 | Group | Passed |
 |---|---|
-| refund | 11 of 11 |
+| refund | 12 of 12 |
 | delivery | 6 of 6 |
 | policy | 8 of 8 |
 | isolation | 1 of 1 |
@@ -25,6 +25,7 @@ Run 2026-12-23 15:56 UTC with `python -m evals.run live 3`. Model: claude-haiku-
 | data | 3 of 3 |
 | order-number | 9 of 9 |
 | negation | 3 of 3 |
+| withdraw | 11 of 11 |
 
 ## Failures
 

@@ -2,7 +2,7 @@
 
 Each row removes one safeguard from a copy of the code (`python scripts/sabotage.py`).
 
-Noticed: **23 of 23**
+Noticed: **30 of 30**
 
 | Safeguard removed | Noticed by |
 |---|---|
@@ -29,3 +29,10 @@ Noticed: **23 of 23**
 | the policy in force on the day applies | tests |
 | policy wording is checked | tests |
 | only one worker takes a refund | tests |
+| the customer must say the return condition | tests |
+| "I wore it" outweighs a confirmation | tests |
+| "yes" counts only after our question | tests |
+| the approver has seen a withdrawal | tests |
+| a withdrawal is noticed without the model | tests |
+| a cancelled order is never called unchanged | evaluation |
+| a message can add a withdrawal, nothing else | tests |
