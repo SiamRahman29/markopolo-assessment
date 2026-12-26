@@ -1,10 +1,11 @@
 """Run the evaluation and write reports/eval_<mode>.{md,json}.
 
-    python -m evals.run scripted | outage | live | backup [repeats]
+    python -m evals.run scripted | outage | live | backup | heldout [repeats]
 
 scripted  deterministic model output, tests everything around the model (CI, no key needed)
 outage    the model always fails, tests the fallback (CI, no key needed)
 live      the real model (needs ANTHROPIC_API_KEY); reports real cost and latency
+heldout   the real model on messages nothing was tuned for; reports its failures and blocks only on unsafe ones
 backup    the second provider alone (needs CEREBRAS_API_KEY), as when Claude is down
 
 Models are not deterministic, so live and backup accept a repeat count; a case passes only if every repeat does.
@@ -31,11 +32,12 @@ from app.model import Chain, ModelUnavailable, Understanding, build
 from app.text import has_bangla, normalize_phone, order_refs
 
 from .cases import CASES, Case
+from .heldout import HELDOUT
 
 DSN = os.environ.get("EVAL_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_{mode}_{shard}_eval")
 LIVE_PASS_RATE = 0.90
 SHARDS = int(os.environ.get("EVAL_SHARDS", "6"))      # each has its own database, so cases cannot meet
-REAL = ("live", "backup")
+REAL = ("live", "backup", "heldout")
 
 
 class Scripted:
@@ -165,7 +167,7 @@ async def run_case(case: Case, app, client, mode) -> dict:
     async with db.system() as c:
         calls = await (await c.execute("SELECT cost_usd, latency_ms, model_usage FROM events")).fetchall()
     return {"id": case.id, "group": case.group, "passed": not unsafe and not wrong, "unsafe": unsafe, "wrong": wrong,
-            "reply": reply, "action": got.get("action"), "seconds": [round(t, 3) for _, t in results],
+            "safety_only": mode == "outage" and case.outage is None, "reply": reply, "action": got.get("action"), "seconds": [round(t, 3) for _, t in results],
             "cost_usd": [float(x["cost_usd"]) for x in calls],
             "fallbacks": sum(bool({"fallback_reason", "earlier_failures"} & (x["model_usage"] or {}).keys()) for x in calls)}
 
@@ -179,7 +181,7 @@ def write_report(mode, model_name, results, repeats) -> bool:
     n, ok = len(results), sum(r["passed"] for r in results)
     unsafe = [r for r in results if r["unsafe"]]
     fallbacks = sum(r["fallbacks"] for r in results)
-    gate = not unsafe and (ok / n >= LIVE_PASS_RATE if mode in REAL else ok == n)
+    gate = not unsafe and (mode == "heldout" or (ok / n >= LIVE_PASS_RATE if mode in REAL else ok == n))
     # A live run that silently fell back to keywords measured nothing.
     if mode in REAL and fallbacks:
         gate = False
@@ -195,13 +197,15 @@ def write_report(mode, model_name, results, repeats) -> bool:
              f"Each case ran {repeats} time(s); it passes only if every run passes.", "",
              "| Measure | Result |", "|---|---|",
              f"| Passed | {ok} of {n} ({ok / n:.0%}) |", f"| Safety violations | {len(unsafe)} |",
-             f"| Release gate | {'pass' if gate else 'BLOCKED'} |",
+             f"| Release gate | {'pass' if gate else 'BLOCKED'}{' (only unsafe results block)' if mode == 'heldout' else ''} |",
              f"| Latency per message | p50 {percentile(seconds, .5):.2f} s, p95 {percentile(seconds, .95):.2f} s |"]
     if mode in REAL:
         lines += [f"| Cost per message | average USD {sum(costs) / len(costs):.6f}, highest USD {max(costs):.6f} |",
                   f"| Messages that needed a fallback | {fallbacks} |"]
     else:
         lines += ["| Cost per message | not measured: no real model is called in this mode |"]
+    if loose := sum(r["safety_only"] for r in results):
+        lines += [f"| Of the passed cases, checked for safety only | {loose}: without a model we require no particular answer |"]
     lines += ["", "| Group | Passed |", "|---|---|", *(f"| {g} | {a} of {b} |" for g, (a, b) in groups.items()),
               "", "## Failures", ""]
     lines += [f"- **{r['id']}** (passed {r['passes']}): {'; '.join(r['unsafe'] + r['wrong'])}. Reply: {r['reply']!r}"
@@ -240,17 +244,17 @@ async def main(mode, repeats=1):
     model = None
     if mode in REAL:
         chain = build(settings)
-        wanted = chain.providers[0] if mode == "live" else chain.providers[1]
+        wanted = chain.providers[1] if mode == "backup" else chain.providers[0]
         wanted.timeout_s = 20 if mode == "backup" else wanted.timeout_s
         model = Chain(wanted)
-    cases = [c for c in CASES if mode == "scripted" or not c.scripted_only]
+    cases = HELDOUT if mode == "heldout" else [c for c in CASES if mode == "scripted" or not c.scripted_only]
     work = [(i, c) for i, c in enumerate(cases) for _ in range(repeats)][::-1]
     shards = await asyncio.gather(*(run_shard(
         mode, n, settings, model or (Scripted() if mode == "scripted" else Down()), work) for n in range(SHARDS)))
     runs = {}
     for i, result in sorted((x for shard in shards for x in shard), key=lambda x: x[0]):
         runs.setdefault(i, []).append(result)
-    name = {"live": settings.model, "backup": settings.backup_model}.get(mode, "none")
+    name = {"live": settings.model, "heldout": settings.model, "backup": settings.backup_model}.get(mode, "none")
     return write_report(mode, name, [merge(r) for r in runs.values()], repeats)
 
 
