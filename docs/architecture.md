@@ -31,7 +31,7 @@ filter, the customer still sees nothing extra. We add:
 
 ## Model choice and monthly cost
 
-Claude Haiku 5.5 fills in a small form for each message. It passed all 69 evaluation cases, three runs each. A larger model would cost more with no gain that we can measure.
+Claude Haiku 5.5 fills in a small form for each message. It passed all 81 evaluation cases, three runs each, and 19 of 23 new messages that nothing was tuned for, with no safety violation. We have not tested whether a larger model would do better on those.
 
 | Item | Per month | Basis |
 |---|---|---|
@@ -69,5 +69,5 @@ Each week people label a sample of real messages, with names and numbers removed
 **1. One shared database for most brands.** It is cheap and simple to run, but one bad change or one overload affects everyone. I would change my mind if several brands demand separation by
 contract, or if a restore takes longer than an hour. *Cheap test:* load a copy with 200 brands and a year of messages, then time a restore and run the isolation tests.
 
-**2. One small model for every brand.** Our 69 cases are ones we wrote, for three shops. Other brands will have other products, dialects and spelling. I would change my mind if
+**2. One small model for every brand.** Our 81 cases are ones we wrote, for three shops. Other brands will have other products, dialects and spelling. I would change my mind if
 people disagree with the model on more than 2% of real messages. *Cheap test:* have people label 500 real messages from five new brands before launch, and try a larger model on the ones it gets wrong.

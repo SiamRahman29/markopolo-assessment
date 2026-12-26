@@ -64,6 +64,8 @@ approved refund -> worker: ask provider "already paid?" -> send with a fixed key
 | Audit | `GET /api/audit?order_id=` or `event_id=`, `refund_id=`. The table is append-only | `app/schema.sql` |
 | Model outage | Claude, then a second provider, then keywords: lookups work, every refund needs a person, cancel and address change are handed over | `app/model.py`, `app/engine.py` |
 | Wrong order | A typed number that is not the customer's order is never guessed at. If the model thinks another order is meant ("keep ORD-1031, cancel the other one"), we ask. "Don't cancel" is never a cancellation | `app/engine.py`, `app/text.py` |
+| Changed minds | "Don't refund, I will keep it" is added to the pending refund, with or without a model. Approving without having read it gets HTTP 409 (`withdrawals_seen` says how many were read). If the money or the order has already moved, a person follows up | `app/engine.py`, `app/main.py` |
+| Return condition | A refund without a person needs the customer's own words ("unworn, tags on"), or "yes" to our question. The model's opinion is not enough, and "I wore it" outweighs both | `app/text.py` |
 | Cost | One small call per message, a daily limit per brand and an hourly message limit per customer | `app/model.py` |
 
 Replies that finish after the webhook call has ended (refund results, crash recovery) are in `GET /api/outbound`.
@@ -73,14 +75,15 @@ Replies that finish after the webhook call has ended (refund results, crash reco
 | Report | Result |
 |---|---|
 | [Order cleaning](reports/orders_cleaning.md) | 185 rows, 184 loaded, 1 duplicate rejected, 28 values undecided |
-| [Evaluation, Claude](reports/eval_live.md), each case 3 times | 69 of 69 (100%), no safety violations. p50 1.06 s, p95 2.63 s. Cost: average USD 0.000281, highest USD 0.000528 |
-| [Evaluation, backup model alone](reports/eval_backup.md), each case twice | 69 of 69 (100%), no safety violations. p50 0.67 s, p95 1.20 s. Cost: average USD 0.001742, highest USD 0.002450 |
-| [Evaluation, no model at all](reports/eval_outage.md) | 69 of 69 (100%) |
-| [Evaluation, scripted model](reports/eval_scripted.md), including one that is wrong | 76 of 76 (100%) |
+| [Evaluation, Claude](reports/eval_live.md), each case 3 times | 81 of 81 (100%), no safety violations. p50 1.14 s, p95 2.67 s. Cost: average USD 0.000281, highest USD 0.000587 |
+| [Evaluation, backup model alone](reports/eval_backup.md), each case twice | 79 of 81 (98%), no safety violations. p50 0.74 s, p95 1.21 s. Cost: average USD 0.001790, highest USD 0.002969 |
+| [Evaluation, new messages](reports/eval_heldout.md), Claude, run once and nothing tuned to pass | **19 of 23 (83%)**, no safety violations. The better guide to real use |
+| [Evaluation, no model at all](reports/eval_outage.md) | 81 of 81 (100%); 19 of them check only that nothing unsafe happens |
+| [Evaluation, scripted model](reports/eval_scripted.md), including one that is wrong | 93 of 93 (100%) |
 | [Load test](reports/loadtest.md) | 50 at once, 20 of them duplicates, two approvers per refund: pass. 1.95 / 3.81 / 4.06 s (p50 / p95 / max) |
 | [Crash test](reports/crashtest.md) | Killed with 3 paid but unrecorded; every refund paid once |
 | [Chaos test](reports/chaostest.md) | Two copies, 6 kills and a database outage: every message answered, every refund paid once |
-| [Sabotage test](reports/sabotage.md) | 23 of 23 removed safeguards noticed by the tests |
+| [Sabotage test](reports/sabotage.md) | 30 of 30 removed safeguards noticed by the tests |
 
 On the live server (e2-micro, real Claude calls, 23 December 2026):
 
@@ -101,7 +104,7 @@ You need [uv](https://docs.astral.sh/uv/) and a local Postgres:
 ```sh
 docker run -d --name support-dev-pg -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:16-alpine
 uv run pytest -q
-uv run python -m evals.run scripted     # or: outage, live 3, backup 2 (the last two need keys and cost money)
+uv run python -m evals.run scripted     # or: outage, live 3, backup 2, heldout (the last three need keys and cost money)
 uv run python scripts/loadtest.py
 uv run python scripts/crashtest.py
 uv run python scripts/chaostest.py
@@ -115,7 +118,7 @@ load and crash tests replace those ending in `_test`.
 ## Deploy and roll back
 
 `infra/main.tf` defines one always-on free-tier VM on Google Cloud that runs `compose.yaml`. `.github/workflows/release.yml`
-runs every suite above on both models, then builds and deploys. Any failure stops the release.
+runs every suite above except `heldout`, on both models, then builds and deploys. Any failure stops the release.
 
 A release that does not become healthy is replaced by the previous one. A manual rollback is the same
 workflow run with `rollback_to` set to an earlier commit. Schema changes are additive, so an older release still runs.
@@ -144,7 +147,12 @@ workflow run with `rollback_to` set to an earlier commit. Schema changes are add
 - "Cancel it, I don't need it" in Bangla or Banglish can be read as "don't cancel". We then ask, and change nothing.
 - The mock provider keeps its records and keys in memory. If *it* restarts between a timeout and our next look-up, no
   client can tell that the money moved.
-- "Unworn, with tags" is the customer's word. Refunds up to BDT 2,000 rely on it.
+- "Unworn, with tags" is the customer's word. Refunds up to BDT 2,000 rely on it. The check looks for common phrases in
+  three languages; a phrase it does not know goes to a person.
+- What failed on new messages: "can you bring the order back?" after a cancellation, "are you open on Fridays?" and a
+  customer with a lost SIM got the general help reply instead of a person.
+- "Why have you not refunded me?" in Banglish can be read as "don't refund". The refund stays pending and the approver sees
+  the message, but the customer gets an odd reply.
 - Staff cannot yet create a refund themselves after a handover, and staff tokens are shared secrets, not a login.
 - Messages and phone numbers are kept with no deletion schedule. During a Claude outage, message text also goes to
   Cerebras, which needs the client's agreement. Without `CEREBRAS_API_KEY` the service skips that step.
@@ -165,5 +173,8 @@ Built with Claude Code. Its first version passed all of its own 49 tests and was
   test harness now refuses occupied ports and checks that the provider starts empty.
 - "Keep ORD-1031. Cancel the other one." cancelled ORD-1031, every time. The model had usually understood; the code trusted the only
   number typed. The evaluation scored 100%, because no case named one order and meant another.
+- A customer who wrote "please don't refund, I will keep it" got the general help reply, and the approver never saw the
+  message. After a cancellation, "sorry, don't cancel" could get "Nothing has been changed". All 69 cases passed, because
+  none of them asked what happens when a customer changes their mind.
 - A draft of the Part B documents promised the client real customers a week earlier than the team plan did, and cited a price
   example that was not on the linked page. Both were corrected.
