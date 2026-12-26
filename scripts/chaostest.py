@@ -26,7 +26,7 @@ async def main():
                           AND tenant <> 'greenleaf' ORDER BY tenant, order_id LIMIT 14""")
         seq, messages = Counter(), []
         for i, o in enumerate(orders):
-            for text in (f"I changed my mind, item is unworn, refund {o['order_id']}", f"where is {o['order_id']}?"):
+            for text in (f"I changed my mind, unworn with tags, sealed box, refund {o['order_id']}", f"where is {o['order_id']}?"):
                 seq[o["tenant"], o["phone"]] += 1
                 messages.append(event(f"chaos-{i}-{len(messages)}", o, text, seq[o["tenant"], o["phone"]]))
         stats, stop = Counter(), time.monotonic() + 22

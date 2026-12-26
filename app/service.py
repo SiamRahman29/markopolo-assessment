@@ -239,6 +239,7 @@ class Service:
                 tenant=e.tenant, text=e.text, sent_at=e.sent_at, history=[h["body"] for h in snap["history"]],
                 orders=snap["orders"], refunds=refunds, policy_body=policy["body"], rules=policy["rules"],
                 superseded=superseded, degraded=by == "rules",
+                last_reply=(snap["history"][-1]["reply"] or "") if snap["history"] else "",
                 auto_refunded_bdt=auto_total))
             if attempt > GIVE_UP_AFTER:
                 d = Decision("handover", "queued", render("handover", u.language),

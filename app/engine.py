@@ -10,8 +10,8 @@ from datetime import datetime, timedelta, timezone
 from .config import AUTO_REFUND_LIMIT_BDT
 from .model import Understanding
 from .policies import Rules
-from .replies import money, render, status_word
-from .text import negated, order_refs, unexplained_numbers
+from .replies import LANGS, money, render, status_word
+from .text import condition_stated, negated, order_refs, plain_yes, unexplained_numbers
 
 DHAKA = timezone(timedelta(hours=6))
 
@@ -28,6 +28,7 @@ class Context:
     rules: Rules
     superseded: bool = False           # a later message that may change this request has already reached us
     degraded: bool = False             # the form came from keywords, not a model
+    last_reply: str = ""               # what we answered to the message just before this one
     auto_refunded_bdt: int = 0         # sent to this customer without a human in the last 30 days
 
 
@@ -237,6 +238,8 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
     if rules.returns.condition and not u.condition_confirmed:
         return Decision("refund", "needs_info", say("refund_condition", order,
                         condition=getattr(rules.returns.condition, lang)), oid)
+    if rules.returns.condition and not _confirmed(ctx, oid, rules.returns.condition):
+        notes.append(f"the customer's own words do not clearly say that the item is {rules.returns.condition.en}: ask them")
     on_sale = order["order_date"] and any(
         s.item_contains.lower() in order["item"].lower() and s.ordered_from <= order["order_date"] <= s.ordered_to
         for s in rules.sale)
@@ -247,6 +250,15 @@ def _refund(u, ctx, order, say, handover, lang) -> Decision:
     # Days are counted as calendar days, so the last day counts in full.
     return _finish(approval, notes, order, reason, in_window(timedelta(days=days + 1)), False, say,
                    ctx.auto_refunded_bdt)
+
+
+def _confirmed(ctx: Context, oid: str, condition) -> bool:
+    """The model has read a confirmation. Money moves without a person only if the customer's words say it too."""
+    about_this = [h for h in ctx.history if not (refs := order_refs(h, ctx.orders)) or oid in refs]
+    questions = {render("refund_condition", x, order_id=oid, condition=getattr(condition, x)) for x in LANGS}
+    if plain_yes(ctx.text) and ctx.last_reply in questions:      # we asked, they said yes: read it as our own words
+        return condition_stated(condition.en, [*about_this, condition.en])
+    return condition_stated(condition.en, [*about_this, ctx.text])
 
 
 def _finish(approval, notes, order, reason, window_doubt, photo, say, already) -> Decision:

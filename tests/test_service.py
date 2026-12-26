@@ -12,7 +12,7 @@ from app.config import Settings
 from app.main import create_app
 from app.model import CerebrasModel, Chain, ModelUnavailable, Provider, Understanding
 from app.refunds import RefundWorker
-from app.text import normalize_phone, only_polite, order_refs
+from app.text import condition_stated, normalize_phone, only_polite, order_refs
 from evals.run import ensure_database
 
 DSN = os.environ.get("PYTEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:55432/support_pytest_eval")
@@ -84,6 +84,65 @@ def test_house_number_is_not_an_order():
                                          ("no", False), ("please don't", False), ("ok wait", False), ("koren na", False), ("থাক", False)])
 def test_only_polite(text, polite):
     assert only_polite(text) is polite
+
+
+TAGS, SEALED = "unworn and still has its tags", "still in its sealed box"
+
+
+@pytest.mark.parametrize("condition,said,stated", [
+    (TAGS, ["It is unworn with all tags on."], True),
+    (TAGS, ["I don't like it any more. Never worn, tags attached."], True),
+    (TAGS, ["I changed my mind", "yes, unworn and the tags are still on"], True),
+    (TAGS, ["kurti ta pori nai, tag shoho ache"], True),
+    (TAGS, ["কুর্তিটা অব্যবহৃত, ট্যাগ আছে"], True),
+    (TAGS, ["কুর্তিটা পরিনি, ট্যাগসহ আছে"], True),
+    (SEALED, ["still in sealed box, changed my mind"], True),
+    (SEALED, ["box ta khuli nai"], True),
+    (SEALED, ["বক্স সিল করা আছে"], True),
+    (TAGS, ["changed my mind, refund me"], False),
+    (TAGS, ["It is unworn."], False),                                    # the tags were not mentioned
+    (TAGS, ["I wore it twice and cut the tags off, refund me"], False),
+    (TAGS, ["Unworn with tags. Well, I wore it once."], False),
+    (TAGS, ["I wore it once", "unworn with tags"], False),               # an earlier message counts too
+    (TAGS, ["It is not unworn, but it has tags on"], False),
+    (TAGS, ["If it is unworn with tags on, can I return it"], False),
+    (TAGS, ["Does it have to be unworn with tags on?"], False),
+    (TAGS, ["unworn but the tags are not on"], False),
+    (TAGS, ["ekbar porechi, tag ache"], False),
+    (TAGS, ["unworn kintu tag nai"], False),
+    (TAGS, ["একবার পরেছি, ট্যাগ আছে"], False),
+    (TAGS, ["অব্যবহৃত, কিন্তু ট্যাগ নেই"], False),
+    (SEALED, ["sealed box, but I opened it"], False),
+    (SEALED, ["box is not sealed"], False),
+    (SEALED, ["box khule felechi, sealed box chilo"], False),
+    ("in its original wrapping", ["it is in its original wrapping"], False),     # no check exists, so a person decides
+])
+def test_condition_needs_the_customers_own_words(condition, said, stated):
+    assert condition_stated(condition, said) is stated
+
+
+def test_a_plain_yes_counts_only_after_our_question():
+    async def t(app, client):
+        async def send(text, seq, **form):
+            app.state.service.model.result = dict(language="en", intent="refund", order_id="ORD-2002",
+                                                  refund_reason="changed_mind", **form)
+            r = await client.post("/webhook", json=ev(text, phone="01711000002", seq=seq))
+            return r.json()["action"]["status"]
+        assert await send("ORD-2002, I changed my mind", 1) == "needs_info"
+        assert await send("Yes, thanks", 2, condition_confirmed=True) == "queued"
+    run(t)
+
+
+def test_a_plain_yes_does_not_undo_what_the_customer_said_before():
+    async def t(app, client):
+        async def send(text, seq, **form):
+            app.state.service.model.result = dict(language="en", intent="refund", order_id="ORD-2002",
+                                                  refund_reason="changed_mind", **form)
+            r = await client.post("/webhook", json=ev(text, phone="01711000002", seq=seq))
+            return r.json()["action"]["status"]
+        assert await send("ORD-2002, I wore it twice and changed my mind", 1) == "needs_info"
+        assert await send("yes", 2, condition_confirmed=True) == "pending_approval"
+    run(t)
 
 
 # --- isolation in the database itself ---
@@ -164,7 +223,7 @@ def test_small_refunds_cannot_add_up_past_the_limit():
         for seq, order in enumerate(("ORD-2002", "ORD-3001", "ORD-3002"), 1):     # 1,450 then 551 (2,001) then 550 (2,000)
             app.state.service.model.result = dict(language="en", intent="refund", order_id=order,
                                                   refund_reason="changed_mind", condition_confirmed=True)
-            r = await client.post("/webhook", json=ev(f"refund {order}", phone="01711000002", seq=seq))
+            r = await client.post("/webhook", json=ev(f"refund {order}, unworn with tags", phone="01711000002", seq=seq))
             got.append(r.json()["action"]["status"])
         assert got == ["queued", "pending_approval", "queued"]
     run(t)

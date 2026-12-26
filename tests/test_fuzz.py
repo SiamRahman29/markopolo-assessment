@@ -48,24 +48,26 @@ def test_decisions_are_always_safe(u, text, history, policy, orders, superseded,
 @given(intent=st.sampled_from(["cancel", "address_change", "refund"]), policy=st.sampled_from(POLICIES),
        total=st.sampled_from([1, 1999, 2000, 2001]), already=st.sampled_from([0, 1, 1999, 2000]),
        status=st.sampled_from(["placed", "delivered"]), payment=st.sampled_from(["card", "COD"]), age=st.integers(-3, 15),
-       superseded=st.booleans(), degraded=st.booleans(), confirmed=st.booleans())
-def test_the_last_step_before_acting(intent, policy, total, already, status, payment, age, superseded, degraded, confirmed):
+       superseded=st.booleans(), degraded=st.booleans(), confirmed=st.booleans(),
+       said=st.sampled_from(["", ", unworn with tags on, in its sealed box", ", unworn with tags on, sealed box, but I used it"]))
+def test_the_last_step_before_acting(intent, policy, total, already, status, payment, age, superseded, degraded, confirmed, said):
     address = "House 12, Road 5, Dhaka"
     u = Understanding(language="en", intent=intent, order_id="ORD-1001", new_address=address, refund_reason="changed_mind",
                       condition_confirmed=confirmed)
     order = {"order_id": "ORD-1001", "item": "Power bank", "qty": 1, "total_bdt": total, "status": status,
              "payment": payment, "issues": [], "order_date": date(2026, 12, 25 - age)}
-    d = check(u, f"{intent} ORD-1001 to {address}", [], policy, {"ORD-1001": order}, superseded, degraded, already,
+    d = check(u, f"{intent} ORD-1001 to {address}{said}", [], policy, {"ORD-1001": order}, superseded, degraded, already,
               (54 * 24) + 12)                                   # 25 December, noon
     window = policy.rules.returns.window_days
     if d.refund and d.refund["auto"]:
         assert confirmed and 0 <= age <= window             # below 0: sent before the order was placed
+        assert not policy.rules.returns.condition or (said and "used" not in said)      # the customer said so
 
 
 def check(u, text, history, policy, orders, superseded, degraded, already, hours):
     sent = datetime(2026, 11, 1, tzinfo=DHAKA) + timedelta(hours=hours)
     d = decide(u, Context(policy.tenant, text, sent, history, orders, {}, policy.body, policy.rules,
-                          superseded, degraded, already))
+                          superseded, degraded, auto_refunded_bdt=already))
     r = policy.rules
     assert d.reply
     typed = order_refs(text, orders)

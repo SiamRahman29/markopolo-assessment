@@ -18,7 +18,7 @@ async def main():
         seqs, unique = Counter(), []
         for i, o in enumerate(delivered + lookups):
             seqs[o["tenant"], o["phone"]] += 1
-            text = (f"I changed my mind, item is unworn, refund {o['order_id']}" if i < 12 else f"where is {o['order_id']}?")
+            text = (f"I changed my mind, unworn with tags, sealed box, refund {o['order_id']}" if i < 12 else f"where is {o['order_id']}?")
             unique.append(event(f"load-{i}", o, text, seqs[o["tenant"], o["phone"]]))
         batch = unique + random.sample(unique[:12], 8) * 2 + unique[12:16]
         random.shuffle(batch)
