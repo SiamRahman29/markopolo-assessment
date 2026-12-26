@@ -223,8 +223,11 @@ class Service:
                 "SELECT status, response FROM events WHERE event_id = %s FOR UPDATE", (e.event_id,))).fetchone()
             if mine["status"] == "done":      # another worker took over and finished first
                 return {**mine["response"], "duplicate": True}
+            # Locked, so that nobody approves between our reading and our reply. Refunds first, then orders: the
+            # refund worker locks them in that order too, and the opposite order could deadlock.
+            refunds = {r["order_id"]: r for r in await (await c.execute(
+                "SELECT * FROM refunds ORDER BY order_id FOR UPDATE")).fetchall()}
             snap = await self._snapshot(c, e, lock=True)     # fresh: the model call took seconds
-            refunds = {r["order_id"]: r for r in await (await c.execute("SELECT * FROM refunds")).fetchall()}
             auto_total = (await (await c.execute(
                 """SELECT coalesce(sum(amount_bdt), 0) AS bdt FROM refunds
                    WHERE decided_by = 'policy-engine' AND created_at > now() - interval '30 days'""")).fetchone())["bdt"]
@@ -242,7 +245,7 @@ class Service:
                 last_reply=(snap["history"][-1]["reply"] or "") if snap["history"] else "",
                 auto_refunded_bdt=auto_total))
             if attempt > GIVE_UP_AFTER:
-                d = Decision("handover", "queued", render("handover", u.language),
+                d = Decision("handover", "queued", render("follow_up", u.language),
                              handover=f"processing failed {attempt - 1} times")
             refund_id = await self._apply(c, e, d, u, policy["version"])
 
@@ -261,7 +264,7 @@ class Service:
                  Jsonb({"text": e.text, "seq": e.seq, "sent_at": e.sent_at, "understood_by": usage,
                         "understanding": u.model_dump(), "order_before": order, "superseded": superseded}),
                  Jsonb({"status": d.status, "reply": d.reply, "change": d.change, "refund": d.refund,
-                        "handover": d.handover, "notes": d.notes})))
+                        "handover": d.handover, "notes": d.notes, "withdraws": d.withdraws})))
             await c.execute(
                 """UPDATE events SET status = 'done', done_at = now(), response = %s, model_usage = %s,
                           cost_usd = %s, latency_ms = %s WHERE event_id = %s""",
@@ -274,6 +277,11 @@ class Service:
             column, value = ("status", "cancelled") if d.change[0] == "cancel" else ("address", d.change[1])
             await c.execute(f"UPDATE orders SET {column} = %s, updated_at = now() WHERE order_id = %s",
                             (value, d.order_id))
+        if d.withdraws:
+            await c.execute(
+                """UPDATE refunds SET withdrawals = withdrawals || %s, updated_at = now()
+                   WHERE order_id = ANY (%s) AND status = 'pending_approval'""",
+                (Jsonb([{"at": e.sent_at, "event_id": e.event_id, "text": e.text}]), d.withdraws))
         if d.handover:
             await c.execute(
                 """INSERT INTO handovers (tenant, phone, entries) VALUES (%s, %s, %s)

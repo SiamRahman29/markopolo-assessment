@@ -37,6 +37,7 @@ class Staff(BaseModel):
 class Decision(BaseModel):
     note: str = Field(default="", max_length=500)
     photo_checked: bool = False
+    withdrawals_seen: int = Field(default=0, ge=0, le=2**31 - 1)    # how many of the refund's `withdrawals` you have read
 
 
 def create_app(settings: Settings | None = None, model=None, background=True) -> FastAPI:
@@ -134,7 +135,13 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
         async with db.staff(who.tenants) as c:
             return await (await c.execute(
                 """SELECT r.*, o.item, o.qty, o.order_date, o.status AS order_status, o.payment,
-                          e.body AS customer_message
+                          e.body AS customer_message,
+                          (SELECT coalesce(jsonb_agg(jsonb_build_object('at', l.sent_at, 'text', l.body)
+                                                     ORDER BY l.seq, l.sent_at), '[]')
+                           FROM (SELECT * FROM events x
+                                 WHERE x.tenant = r.tenant AND x.phone = r.phone AND x.event_id <> r.event_id
+                                   AND (x.seq > e.seq OR x.received_at > r.created_at)
+                                 ORDER BY x.received_at DESC LIMIT 5) l) AS later_messages
                    FROM refunds r JOIN orders o USING (tenant, order_id)
                    JOIN events e USING (tenant, event_id)
                    WHERE r.status = %s ORDER BY r.created_at LIMIT 200""", (status,))).fetchall()
@@ -150,18 +157,24 @@ def create_app(settings: Settings | None = None, model=None, background=True) ->
                 r = await (await c.execute("SELECT photo_required FROM refunds WHERE id = %s", (refund_id,))).fetchone()
                 if r and r["photo_required"] and not body.photo_checked:
                     raise HTTPException(422, "policy requires a photo: confirm photo_checked")
+            # A withdrawal that arrived after the page was opened must stop the click, in the same statement.
+            seen = body.withdrawals_seen if verb == "approve" else 2**31 - 1
             r = await (await c.execute(
                 """UPDATE refunds SET status = %s, decided_by = %s, decided_at = now(), updated_at = now(),
                           next_attempt_at = now(), lease_until = NULL, attempts = 0
-                   WHERE id = %s AND status = %s RETURNING *""", (after, actor, refund_id, before))).fetchone()
+                   WHERE id = %s AND status = %s AND jsonb_array_length(withdrawals) <= %s RETURNING *""",
+                (after, actor, refund_id, before, seen))).fetchone()
             if r is None:
                 now = await (await c.execute(
                     "SELECT status, decided_by, decided_at FROM refunds WHERE id = %s", (refund_id,))).fetchone()
                 if now is None:
                     raise HTTPException(404, "no such refund")
+                if now["status"] == before:
+                    raise HTTPException(409, "the customer may want to withdraw this request: read their new message, "
+                                             "then approve with withdrawals_seen set to the number you have read")
                 raise HTTPException(409, f"already {now['status']} by {now['decided_by']} at {now['decided_at']}")
             if verb == "reject":
-                await notify(c, r, "refund_rejected")
+                await notify(c, r, "refund_closed" if r["withdrawals"] else "refund_rejected")
             await c.execute(
                 """INSERT INTO audit_log (tenant, actor, action, event_id, order_id, refund_id, policy_version,
                                           inputs, outcome)

@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS refunds (
     status IN ('pending_approval','rejected') OR decided_by LIKE 'staff:%' OR
     (amount_bdt <= 2000 AND decided_by = 'policy-engine'))
 );
+-- Messages that seem to take the request back: [{at, event_id, text}]. The approver must have seen them all.
+ALTER TABLE refunds ADD COLUMN IF NOT EXISTS withdrawals jsonb NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS refunds_due ON refunds (next_attempt_at) WHERE status = 'approved';
 
 CREATE TABLE IF NOT EXISTS handovers (
@@ -149,6 +151,7 @@ GRANT SELECT ON orders, policies, events, refunds, handovers TO customer_session
 GRANT UPDATE (status, address, updated_at) ON orders TO customer_session;
 GRANT UPDATE (status, response, model_usage, cost_usd, latency_ms, done_at) ON events TO customer_session;
 GRANT INSERT ON refunds, handovers, audit_log TO customer_session;
+GRANT UPDATE (withdrawals, updated_at) ON refunds TO customer_session;
 GRANT UPDATE (entries, updated_at) ON handovers TO customer_session;
 GRANT INSERT ON policies, audit_log TO staff_session;
 GRANT UPDATE ON refunds, handovers TO staff_session;

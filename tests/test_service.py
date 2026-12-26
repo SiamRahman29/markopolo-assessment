@@ -213,6 +213,81 @@ def test_approval_rules():
     run(t)
 
 
+async def say(app, client, text, seq, tenant="aurora", phone=A1, **form):
+    app.state.service.model.result = dict(language="en", **form) if form else None
+    return (await client.post("/webhook", json=ev(text, tenant, phone, seq=seq))).json()
+
+
+def test_approver_must_see_a_withdrawal_before_approving():
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        url = f"/api/refunds/{rid}/approve"
+        async def card():
+            return (await client.get("/api/refunds", headers=auth("all"))).json()[0]
+        assert (await card())["withdrawals"] == []                      # the approver opens the page now
+        r = await say(app, client, "Please don't refund ORD-2001, I will keep the saree", 2, intent="withdraw", order_id="ORD-2001")
+        assert r["action"]["type"] == "withdraw" and r["action"]["status"] == "pending_approval"
+        assert "Nothing has been changed" not in r["reply"]
+        late = await client.post(url, json={"photo_checked": True}, headers=auth("all"))
+        assert late.status_code == 409 and "withdraw" in late.json()["detail"]
+        now = await card()
+        assert [w["text"] for w in now["withdrawals"]] == ["Please don't refund ORD-2001, I will keep the saree"]
+        assert [m["text"] for m in now["later_messages"]] == ["Please don't refund ORD-2001, I will keep the saree"]
+        ok = await client.post(url, json={"photo_checked": True, "withdrawals_seen": 1}, headers=auth("all"))
+        assert ok.status_code == 200
+    run(t)
+
+
+def test_rejecting_a_withdrawn_refund_tells_the_customer_it_is_closed():
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        await say(app, client, "no refund needed, I will keep it", 2, intent="withdraw", order_id="ORD-2001")
+        r = await client.post(f"/api/refunds/{rid}/reject", json={}, headers=auth("all"))
+        assert r.status_code == 200
+        sent = (await client.get("/api/outbound", headers=auth("all"))).json()
+        assert "closed" in sent[0]["body"] and "could not approve" not in sent[0]["body"]
+    run(t)
+
+
+def test_withdrawal_is_flagged_without_a_model_too():
+    async def t(app, client):
+        await pending_refund(app, client)
+        r = await say(app, client, "Please don't refund ORD-2001", 2)     # no form: the model is down
+        assert r["understood_by"] == "rules" and r["action"]["status"] == "pending_approval"
+        card = (await client.get("/api/refunds", headers=auth("all"))).json()[0]
+        assert len(card["withdrawals"]) == 1
+    run(t)
+
+
+def test_withdrawal_after_approval_goes_to_a_person():
+    async def t(app, client):
+        rid = await pending_refund(app, client)
+        await client.post(f"/api/refunds/{rid}/approve", json={"photo_checked": True}, headers=auth("all"))
+        r = await say(app, client, "don't refund ORD-2001 please", 2, intent="withdraw", order_id="ORD-2001")
+        assert r["action"]["handover"] and "already approved" in r["reply"]
+        assert "Nothing has been" not in r["reply"]
+    run(t)
+
+
+def test_a_later_message_is_shown_even_if_nobody_understood_it():
+    async def t(app, client):
+        await pending_refund(app, client)
+        await say(app, client, "hmm the saree looks fine after all", 2, intent="other")
+        card = (await client.get("/api/refunds", headers=auth("all"))).json()[0]
+        assert [m["text"] for m in card["later_messages"]] == ["hmm the saree looks fine after all"] and card["withdrawals"] == []
+    run(t)
+
+
+def test_customer_role_can_only_add_a_withdrawal():
+    async def t(app, client):
+        await pending_refund(app, client)
+        for change in ("status = 'approved'", "amount_bdt = 1", "decided_by = 'staff:x'"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                async with app.state.db.customer("aurora", A1) as c:
+                    await c.execute(f"UPDATE refunds SET {change}")
+    run(t)
+
+
 def test_small_refunds_cannot_add_up_past_the_limit():
     async def t(app, client):
         async with app.state.db.system() as c:

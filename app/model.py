@@ -26,7 +26,7 @@ PRICES = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-6": (2.00, 10.00), 
 
 class Understanding(BaseModel):
     language: Language
-    intent: Literal["order_status", "cancel", "address_change", "refund", "policy_question", "human", "other"]
+    intent: Literal["order_status", "cancel", "address_change", "refund", "withdraw", "policy_question", "human", "other"]
     order_id: str | None = None
     several_requests: bool = False
     about_other_people: bool = False
@@ -62,12 +62,13 @@ Fields:
 - language: language of new_message alone, whatever language the conversation used. "bn" = Bangla script, \
 "banglish" = Bangla in Latin letters, "en" = English. "Order ORD-1234, full refund please" is English.
 - intent: what the customer wants now, taking the conversation into account. If the message withdraws an earlier \
-request ("don't cancel, just change the address") use only what they still want. If they only withdraw it and want \
-nothing else, use other. If they answer a question we asked, use the intent of that earlier request.
+request ("don't cancel, just change the address") use only what they still want. If they answer a question we asked, use the intent of that earlier request.
   - order_status: where an order is, when it arrives, what they ordered.
   - cancel, address_change: change an existing order.
   - refund: they ask for money back or to return an item now, or report that a delivered item is damaged, expired, \
 wrong or missing. Asking what the rules are is policy_question.
+  - withdraw: they take back an earlier request, or tell us not to cancel or refund, and want no other action: \
+"please don't cancel", "no refund needed, I will keep it", "cancel my refund request".
   - policy_question: about returns, refunds, delivery, cancellation, warranty or other shop rules, not about one order.
   - human: they ask for a person, or are complaining that nobody helps.
   - other: greetings, thanks, anything else.

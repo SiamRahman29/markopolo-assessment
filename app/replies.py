@@ -57,9 +57,9 @@ T = {
         "আপনার অর্ডার {order_id}: {status}। তাই নীতিমালা অনুযায়ী এখন আর এই পরিবর্তন করা যাবে না। কিছুই পরিবর্তন করা হয়নি। সাহায্য লাগলে আমাদের টিমের কারও সঙ্গে কথা বলতে চান বলে লিখুন।",
         "Apnar order {order_id}: {status}. Tai policy onujayi ekhon ar ei poriborton kora jabe na. Kichui bodlano hoyni. Help lagle team member er shathe kotha bolte chan likhun."),
     "confirm_change": (
-        "I want to be sure before I change anything. Nothing has been changed on order {order_id}. If you want to cancel or return it, please write that with the order number.",
-        "কিছু পরিবর্তনের আগে নিশ্চিত হতে চাই। অর্ডার {order_id}-এ কিছু পরিবর্তন করা হয়নি। বাতিল বা ফেরত দিতে চাইলে অর্ডার নম্বরসহ লিখুন।",
-        "Kichu bodlanor age nishchit hote chai. Order {order_id} e kichu bodlano hoyni. Cancel ba return korte chaile order number shoho likhun."),
+        "I want to be sure before I change anything, so this message has not changed order {order_id}. If you want to cancel or return it, please write that with the order number.",
+        "কিছু পরিবর্তনের আগে নিশ্চিত হতে চাই। এই মেসেজের কারণে অর্ডার {order_id}-এ কিছু বদলানো হয়নি। বাতিল বা ফেরত দিতে চাইলে অর্ডার নম্বরসহ লিখুন।",
+        "Kichu bodlanor age nishchit hote chai. Ei message er karone order {order_id} e kichu bodlano hoyni. Cancel ba return korte chaile order number shoho likhun."),
     "need_address": (
         "Please send the full new address for order {order_id}. Nothing has been changed yet.",
         "অর্ডার {order_id}-এর জন্য সম্পূর্ণ নতুন ঠিকানাটি লিখে পাঠান। এখনো কিছু পরিবর্তন করা হয়নি।",
@@ -124,6 +124,31 @@ T = {
         "I have passed this to a team member, who will contact you on this number. Nothing has been changed or refunded in the meantime.",
         "বিষয়টি আমাদের একজন সহকর্মীর কাছে পাঠিয়েছি, তিনি এই নম্বরে যোগাযোগ করবেন। এর মধ্যে কোনো পরিবর্তন বা রিফান্ড করা হয়নি।",
         "Bishoy ta ekjon team member er kache pathiyechi, tini ei number e jogajog korben. Er moddhe kono poriborton ba refund kora hoyni."),
+    # For orders where something has already happened, so "nothing has been changed" would be false or soon become false.
+    "follow_up": (
+        "I have passed this to a team member, who will contact you on this number.",
+        "বিষয়টি আমাদের একজন সহকর্মীর কাছে পাঠিয়েছি, তিনি এই নম্বরে যোগাযোগ করবেন।",
+        "Bishoy ta ekjon team member er kache pathiyechi, tini ei number e jogajog korben."),
+    "withdraw_pending": (
+        "I have added your message to the refund request for order {order_id}. A team member will read it before deciding. No money has moved yet.",
+        "অর্ডার {order_id}-এর রিফান্ডের অনুরোধের সঙ্গে আপনার মেসেজটি যোগ করেছি। সিদ্ধান্তের আগে আমাদের একজন সহকর্মী এটি পড়বেন। এখনো কোনো টাকা পাঠানো হয়নি।",
+        "Order {order_id} er refund request er shathe apnar message ta jog korechi. Decision er age ekjon team member eta porben. Ekhono kono taka pathano hoyni."),
+    "withdraw_approved": (
+        "The refund for order {order_id} is already approved and may already have been sent, so I cannot stop it here.",
+        "অর্ডার {order_id}-এর রিফান্ড আগেই অনুমোদিত হয়েছে এবং টাকা হয়তো পাঠানো হয়ে গেছে, তাই আমি এখান থেকে থামাতে পারছি না।",
+        "Order {order_id} er refund agei approve hoyeche, taka hoyto pathano hoye geche, tai ami ekhan theke thamate parchi na."),
+    "withdraw_rejected": (
+        "The refund request for order {order_id} is already closed. No refund will be sent.",
+        "অর্ডার {order_id}-এর রিফান্ডের অনুরোধ আগেই বন্ধ হয়েছে। কোনো রিফান্ড পাঠানো হবে না।",
+        "Order {order_id} er refund request agei bondho hoyeche. Kono refund pathano hobe na."),
+    "withdraw_cancelled": (
+        "Your order {order_id} is already cancelled, and I cannot reopen it myself.",
+        "আপনার অর্ডার {order_id} আগেই বাতিল হয়েছে, আমি নিজে সেটি আবার চালু করতে পারি না।",
+        "Apnar order {order_id} agei cancel hoyeche, ami nije sheta abar chalu korte pari na."),
+    "withdraw_nothing": (
+        "Order {order_id} ({item}) is {status}. There is no cancellation or refund request on it.",
+        "অর্ডার {order_id} ({item}): {status}। এতে কোনো বাতিল বা রিফান্ডের অনুরোধ নেই।",
+        "Order {order_id} ({item}): {status}. Ete kono cancel ba refund request nei."),
     "policy_text": (
         "Here is our current policy:\n{policy}\nA team member will follow up on your question.",
         "আমাদের বর্তমান নীতিমালা:\n{policy}\nআপনার প্রশ্নের উত্তর দিতে আমাদের একজন সহকর্মী যোগাযোগ করবেন।",
@@ -136,6 +161,10 @@ T = {
         "Your refund of {amount} for order {order_id} has been sent.",
         "অর্ডার {order_id}-এর {amount} রিফান্ড পাঠানো হয়েছে।",
         "Order {order_id} er {amount} refund pathano hoyeche."),
+    "refund_closed": (
+        "The refund request for order {order_id} is closed and no refund will be sent. Reply here if you still need help.",
+        "অর্ডার {order_id}-এর রিফান্ডের অনুরোধ বন্ধ করা হয়েছে, কোনো রিফান্ড পাঠানো হবে না। আরও সাহায্য লাগলে এখানে লিখুন।",
+        "Order {order_id} er refund request bondho kora hoyeche, kono refund pathano hobe na. Aro help lagle ekhane likhun."),
     "refund_rejected": (
         "A team member reviewed your refund request for order {order_id} and could not approve it. Reply here if you want to talk to them.",
         "অর্ডার {order_id}-এর রিফান্ডের অনুরোধটি আমাদের একজন সহকর্মী দেখেছেন এবং অনুমোদন করতে পারেননি। কথা বলতে চাইলে এখানে লিখুন।",

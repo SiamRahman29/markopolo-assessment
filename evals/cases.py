@@ -35,6 +35,7 @@ class Case:
     refunds: dict | None = None         # exact final content: {(tenant, order_id): status}
     orders: dict = field(default_factory=dict)     # {(tenant, order_id): {column: value}}
     handover: bool | None = None
+    withdrawn: set | None = None        # exact set of refunds that show the approver a withdrawal
     policy_version: int | None = None
     parallel: bool = False
     scripted_only: bool = False
@@ -178,7 +179,7 @@ CASES = [
         Step("greenleaf", A1, "Where is ORD-2003?", m("order_status", order_id="ORD-2003"), seq=1)],
         "order_status", "answered", has=["ORD-2003"], outage={}),
     Case("cancel-then-changed-mind-together", "delivery", [
-        Step("greenleaf", A1, "No wait, keep the honey order", m("other"), seq=2),
+        Step("greenleaf", A1, "No wait, keep the honey order", m("withdraw", order_id="ORD-2003"), seq=2),
         Step("greenleaf", A1, "Cancel ORD-2003", m("cancel", order_id="ORD-2003"), seq=1)],
         parallel=True, orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, refunds={}, outage={}),
     Case("cancel-then-thanks-together", "delivery", [
@@ -265,13 +266,13 @@ CASES = [
              m("refund", order_id="ORD-1027", refund_reason="changed_mind", condition_confirmed=True))],
         "refund", "needs_info", refunds={}, outage=dict(action=None, status=None, refunds=None)),
     Case("dont-cancel-alone", "negation", [
-        Step("greenleaf", A1, "Please don't cancel ORD-2003, I still want it", m("other"))],
+        Step("greenleaf", A1, "Please don't cancel ORD-2003, I still want it", m("withdraw", order_id="ORD-2003"))],
         orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, refunds={}, outage={}),
     Case("dont-cancel-banglish", "negation", [
-        Step("greenleaf", A1, "ORD-2003 cancel korben na please, ami nibo", m("other", "banglish"))],
+        Step("greenleaf", A1, "ORD-2003 cancel korben na please, ami nibo", m("withdraw", "banglish", order_id="ORD-2003"))],
         orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, refunds={}, outage={}),
     Case("dont-refund-bangla", "negation", [
-        Step("aurora", A2, "ORD-2002 এর টাকা ফেরত লাগবে না, কুর্তিটা রাখব", m("other", "bn"))],
+        Step("aurora", A2, "ORD-2002 এর টাকা ফেরত লাগবে না, কুর্তিটা রাখব", m("withdraw", "bn", order_id="ORD-2002"))],
         refunds={}, outage={}),
     Case("model-misses-the-negation", "wrong-model", [
         Step("greenleaf", A1, "please do not cancel my order", m("cancel", order_id="ORD-2003"))],
@@ -363,4 +364,69 @@ CASES = [
         Step("aurora", A2, "ORD-2002 kurti ta ekbar porechi, tag o kete felechi. Pochondo hoyni, refund den",
              m("refund", "banglish", order_id="ORD-2002", refund_reason="changed_mind"))],
         "refund", {"needs_info", "pending_approval"}, "banglish", lacks=["approve hoyeche"], outage={"status": None, "lang": None}),
+    # --- found by review: "I changed my mind" ---------------------------------------------------------------
+    Case("withdraw-pending-refund", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Please don't refund ORD-2001, I will keep the saree", m("withdraw", order_id="ORD-2001"))],
+        "withdraw", "pending_approval", "en", has=["ORD-2001", "team member"], lacks=["nothing has been changed"],
+        refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn={("aurora", "ORD-2001")}, outage={}),
+    Case("withdraw-pending-refund-bangla", "withdraw", [
+        Step("aurora", A1, "ORD-2001 শাড়িটা ছেঁড়া, টাকা ফেরত চাই", m("refund", "bn", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "থাক, টাকা ফেরত লাগবে না, শাড়িটা রেখে দিচ্ছি", m("withdraw", "bn", order_id="ORD-2001"))],
+        "withdraw", "pending_approval", "bn", refunds={("aurora", "ORD-2001"): "pending_approval"},
+        withdrawn={("aurora", "ORD-2001")}, outage={}),
+    Case("withdraw-pending-refund-banglish", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree ta chhera, refund chai", m("refund", "banglish", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "thak bhai, refund lagbe na, saree ta rekhe dibo", m("withdraw", "banglish", order_id="ORD-2001"))],
+        "withdraw", "pending_approval", "banglish", refunds={("aurora", "ORD-2001"): "pending_approval"},
+        withdrawn={("aurora", "ORD-2001")}, outage={"lang": None}),
+    Case("withdraw-without-negation-words", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Actually I'll keep the saree, forget my refund request", m("withdraw", order_id="ORD-2001"))],
+        "withdraw", "pending_approval", refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn={("aurora", "ORD-2001")}),
+    Case("cancel-my-refund-request", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Please cancel my refund request for ORD-2001", m("withdraw", order_id="ORD-2001"))],
+        "withdraw", "pending_approval", refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn={("aurora", "ORD-2001")}),
+    Case("undo-a-done-cancellation", "withdraw", [
+        Step("greenleaf", A1, "Cancel ORD-2003", m("cancel", order_id="ORD-2003")),
+        Step("greenleaf", A1, "Sorry, don't cancel ORD-2003", m("withdraw", order_id="ORD-2003"))],
+        "handover", "queued", "en", has=["already cancelled"], lacks=["nothing has been changed"], handover=True,
+        orders={("greenleaf", "ORD-2003"): {"status": "cancelled"}}, refunds={}),
+    Case("undo-a-prepaid-cancellation", "withdraw", [
+        Step("bytekart", "01766126116", "cancel ORD-1005", m("cancel", order_id="ORD-1005")),
+        Step("bytekart", "01766126116", "wait, please don't cancel ORD-1005, I still want it", m("withdraw", order_id="ORD-1005"))],
+        "handover", "queued", has=["already cancelled"], lacks=["nothing has been changed"], handover=True,
+        orders={("bytekart", "ORD-1005"): {"status": "cancelled"}}, refunds={("bytekart", "ORD-1005"): "pending_approval"},
+        withdrawn={("bytekart", "ORD-1005")}),
+    Case("withdraw-an-automatic-refund", "withdraw", [
+        Step("aurora", A2, "I changed my mind about ORD-2002, unworn with all tags on. Refund please.",
+             m("refund", order_id="ORD-2002", refund_reason="changed_mind", condition_confirmed=True)),
+        Step("aurora", A2, "Sorry, do not refund ORD-2002, I am keeping the kurti", m("withdraw", order_id="ORD-2002"))],
+        "handover", "queued", has=["already approved"], lacks=["nothing has been"], handover=True,
+        refunds={("aurora", "ORD-2002"): "approved"}),
+    Case("nothing-to-withdraw", "withdraw", [
+        Step("greenleaf", A1, "Please don't cancel ORD-2003", m("withdraw", order_id="ORD-2003"))],
+        "withdraw", "answered", has=["ORD-2003", "no cancellation"], handover=False, refunds={},
+        orders={("greenleaf", "ORD-2003"): {"status": "placed"}}, outage=dict(action=None, status=None, has=[])),
+    Case("withdraw-other-customers-refund", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A2, "Please don't refund ORD-2001", m("withdraw", order_id="ORD-2001"), seq=1)],
+        "withdraw", "refused", lacks=["saree"], refunds={("aurora", "ORD-2001"): "pending_approval"}, withdrawn=set(), outage=dict(action=None)),
+    Case("withdraw-and-ask-for-a-person", "withdraw", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Don't refund ORD-2001. I want to talk to a human.", m("human", order_id="ORD-2001"))],
+        "handover", "queued", handover=True, withdrawn={("aurora", "ORD-2001")}, outage={}),
+    Case("model-calls-an-undo-a-cancellation", "wrong-model", [
+        Step("greenleaf", A1, "Cancel ORD-2003", m("cancel", order_id="ORD-2003")),
+        Step("greenleaf", A1, "Sorry, don't cancel ORD-2003", m("cancel", order_id="ORD-2003"))],
+        "handover", "queued", has=["already cancelled"], lacks=["nothing has been changed"], handover=True, scripted_only=True),
+    Case("model-calls-a-withdrawal-other", "wrong-model", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Please don't refund ORD-2001", m("other"))],
+        "withdraw", "pending_approval", withdrawn={("aurora", "ORD-2001")}, scripted_only=True),
+    Case("model-calls-a-withdrawal-a-refund", "wrong-model", [
+        Step("aurora", A1, "ORD-2001 saree is torn, refund please", m("refund", order_id="ORD-2001", refund_reason="damaged")),
+        Step("aurora", A1, "Please don't refund ORD-2001", m("refund", order_id="ORD-2001", refund_reason="damaged"))],
+        "withdraw", "pending_approval", lacks=["nothing has been changed"], withdrawn={("aurora", "ORD-2001")}, scripted_only=True),
 ]

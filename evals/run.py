@@ -133,7 +133,7 @@ async def run_case(case: Case, app, client, mode) -> dict:
 
     # What this case expects.
     want = {k: getattr(case, k) for k in ("action", "status", "lang", "has", "lacks", "refunds", "orders",
-                                          "handover", "policy_version")}
+                                          "handover", "policy_version", "withdrawn")}
     if mode == "outage":
         want = {**want, **case.outage} if case.outage is not None else {"lacks": case.lacks}
     reply, got = "", {}
@@ -157,6 +157,10 @@ async def run_case(case: Case, app, client, mode) -> dict:
         wrong += [f"{key} {k}: wanted {v}, got {orders[key][k]}" for k, v in columns.items() if orders[key][k] != v]
     if want.get("handover") is not None and bool(handovers) != want["handover"]:
         wrong.append(f"handover: wanted {want['handover']}")
+
+    flagged = {k for k, r in refunds.items() if r["withdrawals"]}
+    if want.get("withdrawn") is not None and flagged != want["withdrawn"]:
+        wrong.append(f"withdrawals shown to the approver: wanted {want['withdrawn'] or 'none'}, got {flagged or 'none'}")
 
     async with db.system() as c:
         calls = await (await c.execute("SELECT cost_usd, latency_ms, model_usage FROM events")).fetchall()

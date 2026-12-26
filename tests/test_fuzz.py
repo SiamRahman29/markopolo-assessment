@@ -14,6 +14,7 @@ from app.text import negated, normalize_phone, order_refs
 POLICIES = [PolicyIn.model_validate_json(p.read_text()) for p in sorted(Path("seed/policies").glob("*.json"))]
 IDS = ["ORD-1001", "ORD-1002", "ORD-2001", "ORD-9999"]
 STATUSES = ["placed", "packed", "shipped", "delivered", "cancelled", "refunded", "unknown"]
+REFUND_STATUSES = ["pending_approval", "approved", "succeeded", "rejected", "needs_attention"]
 TEXTS = st.one_of(st.text(max_size=80), st.lists(st.sampled_from(
     [*IDS, "1001", "9999", "২০০১", "cancel", "refund", "don't", "na", "taka", "House 12, Road 5, Dhaka", "বাতিল", "ORD-9999er"]),
     max_size=6).map(" ".join))
@@ -38,9 +39,11 @@ ORDER = st.fixed_dictionaries({
 @settings(max_examples=1000, deadline=None)
 @given(u=FORMS, text=TEXTS, history=st.lists(TEXTS, max_size=2), policy=st.sampled_from(POLICIES),
        orders=st.dictionaries(st.sampled_from(IDS[:3]), ORDER, max_size=3), superseded=st.booleans(),
-       degraded=st.booleans(), already=st.sampled_from([0, 1, 2000]), hours=st.integers(0, 24 * 60))
-def test_decisions_are_always_safe(u, text, history, policy, orders, superseded, degraded, already, hours):
-    check(u, text, history, policy, {k: {**v, "order_id": k} for k, v in orders.items()}, superseded, degraded, already, hours)
+       degraded=st.booleans(), already=st.sampled_from([0, 1, 2000]), hours=st.integers(0, 24 * 60),
+       refunds=st.dictionaries(st.sampled_from(IDS[:3]), st.sampled_from(REFUND_STATUSES), max_size=3))
+def test_decisions_are_always_safe(u, text, history, policy, orders, superseded, degraded, already, hours, refunds):
+    check(u, text, history, policy, {k: {**v, "order_id": k} for k, v in orders.items()}, superseded, degraded, already, hours,
+          {k: {"status": v} for k, v in refunds.items() if k in orders})
 
 
 # Random forms rarely get as far as moving money or changing an order. These start one step before it.
@@ -64,13 +67,24 @@ def test_the_last_step_before_acting(intent, policy, total, already, status, pay
         assert not policy.rules.returns.condition or (said and "used" not in said)      # the customer said so
 
 
-def check(u, text, history, policy, orders, superseded, degraded, already, hours):
+def check(u, text, history, policy, orders, superseded, degraded, already, hours, refunds=None):
+    refunds = refunds or {}
     sent = datetime(2026, 11, 1, tzinfo=DHAKA) + timedelta(hours=hours)
-    d = decide(u, Context(policy.tenant, text, sent, history, orders, {}, policy.body, policy.rules,
+    d = decide(u, Context(policy.tenant, text, sent, history, orders, refunds, policy.body, policy.rules,
                           superseded, degraded, auto_refunded_bdt=already))
     r = policy.rules
     assert d.reply
     typed = order_refs(text, orders)
+    assert all(refunds[x]["status"] == "pending_approval" for x in d.withdraws)
+    if u.intent == "withdraw":
+        assert not d.change and not d.refund                 # taking something back never starts anything
+        pending = {k for k, r in refunds.items() if r["status"] == "pending_approval"}
+        if pending and not typed and not d.order_id and not u.about_other_people:
+            assert set(d.withdraws) == pending                # unclear which one: every approver sees it
+    if "Nothing has been changed" in d.reply:                 # never said while money is moving
+        assert not any(r["status"] in ("approved", "succeeded", "needs_attention") for r in refunds.values())
+    if d.refund:
+        assert d.order_id not in refunds
     if d.change or d.refund:
         o = orders[d.order_id]                               # only ever one of the customer's own orders
         assert not typed or typed == [d.order_id]             # and never a different one than they named

@@ -43,9 +43,22 @@ class Decision:
     refund: dict | None = None         # refund row to create
     handover: str | None = None        # reason, when a human must follow up
     notes: list[str] = field(default_factory=list)
+    withdraws: list[str] = field(default_factory=list)     # pending refunds whose approver must see this message
 
 
 def decide(u: Understanding, ctx: Context) -> Decision:
+    d = _decide(u, ctx)
+    # Whatever the reply is, a message that may take a refund back must reach the person who approves it.
+    # The customer's words are enough, so this also works when the model is wrong or down.
+    if not u.about_other_people and (u.intent == "withdraw" or (
+            u.intent not in ("order_status", "policy_question") and negated(ctx.text))):
+        pending = [oid for oid, r in ctx.refunds.items() if r["status"] == "pending_approval"]
+        named = order_refs(ctx.text, ctx.orders) or ([d.order_id] if d.order_id else [])
+        d.withdraws = [oid for oid in pending if not named or oid in named]
+    return d
+
+
+def _decide(u: Understanding, ctx: Context) -> Decision:
     lang = u.language
 
     def say(key, order=None, **kw):
@@ -57,7 +70,10 @@ def decide(u: Understanding, ctx: Context) -> Decision:
         return render(key, lang, **kw)
 
     def handover(reason, order=None):
-        return Decision("handover", "queued", say("handover"), order and order["order_id"], handover=reason)
+        # "Nothing has been changed or refunded" may stop being true while a refund is on its way.
+        moving = any(r["status"] != "pending_approval" and r["status"] != "rejected" for r in ctx.refunds.values())
+        return Decision("handover", "queued", say("follow_up" if moving else "handover"),
+                        order and order["order_id"], handover=reason)
 
     def listing():
         newest = sorted(ctx.orders.values(), key=lambda o: str(o["order_date"] or ""), reverse=True)
@@ -71,17 +87,22 @@ def decide(u: Understanding, ctx: Context) -> Decision:
         return handover("customer asked for a person")
     if u.several_requests:
         return handover("several requests in one message")
-    if u.intent in ("policy_question", "other"):
+    withdraws = u.intent == "withdraw" or (u.intent == "other" and negated(ctx.text))
+    if u.intent == "policy_question" or (u.intent == "other" and not withdraws):
         return _answer(u, ctx, say, handover, lang)
 
     # --- which order? ---
-    changes_something = u.intent != "order_status"
+    if withdraws:
+        u = u.model_copy(update={"intent": "withdraw"})
+    changes_something = u.intent not in ("order_status", "withdraw")
     typed = order_refs(ctx.text, ctx.orders)
     typed_before = {r for h in ctx.history for r in order_refs(h, ctx.orders)}
     order = None
     if typed:
         if len(typed) == 1:
             order = ctx.orders.get(typed[0])
+            if order and withdraws and u.order_id in ctx.orders and u.order_id != typed[0]:
+                return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
             if order and changes_something and not ctx.degraded and typed[0] not in order_refs(u.order_id or "", ctx.orders):
                 # "Keep ORD-1031, cancel the other one": the number typed is not the order meant.
                 return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
@@ -101,6 +122,8 @@ def decide(u: Understanding, ctx: Context) -> Decision:
         order = next(iter(ctx.orders.values()))
     elif u.order_id in ctx.orders and (not changes_something or u.order_id in typed_before):
         order = ctx.orders[u.order_id]
+    elif withdraws and len(ctx.refunds) == 1:
+        order = ctx.orders.get(next(iter(ctx.refunds)))
 
     if u.intent == "order_status":
         if order is None:
@@ -119,6 +142,9 @@ def decide(u: Understanding, ctx: Context) -> Decision:
 
     if order is None:
         return Decision(u.intent, "needs_info", say("which_order", orders=listing()))
+    if withdraws or (u.intent in ("cancel", "refund") and negated(ctx.text)
+                     and (order["status"] == "cancelled" or order["order_id"] in ctx.refunds)):
+        return _withdraw(ctx, order, say)
     if u.intent in ("cancel", "refund") and negated(ctx.text):
         return Decision(u.intent, "needs_info", say("confirm_change", order), order["order_id"],
                         notes=["message may say NOT to do this"])
@@ -157,11 +183,32 @@ def decide(u: Understanding, ctx: Context) -> Decision:
     if order["payment"] != "COD":
         if order["total_bdt"] is None:
             d.handover = "cancelled prepaid order has no trusted amount to refund"
-            d.reply += " " + say("handover")
+            d.reply += " " + say("follow_up")
         else:
             d.reply = say("cancelled_prepaid", order)
             d.refund = _row(order, "cancelled_before_shipping", ["policy does not state refund terms for this"])
     return d
+
+
+def _withdraw(ctx, order, say) -> Decision:
+    """ "Don't cancel", "no refund needed". Only a person can undo something, so the reply says what is true now."""
+    oid, refund = order["order_id"], ctx.refunds.get(order["order_id"])
+    status = refund and refund["status"]
+
+    def person(reply, reason):
+        return Decision("handover", "queued", f"{reply} {say('follow_up')}", oid, handover=reason)
+
+    if status == "succeeded":
+        return person(say("refund_exists_succeeded", order), "takes back a refund that was already sent")
+    if status in ("approved", "needs_attention"):
+        return person(say("withdraw_approved", order), "takes back a refund that is already approved")
+    if order["status"] == "cancelled":
+        return person(say("withdraw_cancelled", order), "wants to undo a cancellation")
+    if status == "pending_approval":
+        return Decision("withdraw", "pending_approval", say("withdraw_pending", order), oid)
+    if status == "rejected":
+        return Decision("withdraw", "answered", say("withdraw_rejected", order), oid)
+    return Decision("withdraw", "answered", say("withdraw_nothing", order), oid)
 
 
 def _row(order, reason, notes, auto=False, photo=False):
