@@ -1,11 +1,12 @@
 # Support agent for Aurora, ByteKart and GreenLeaf
 
-`POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
+The endpoint `POST /webhook` takes one line of `events.jsonl` and returns the reply and the action taken.
 
-**Live:** [playground](https://34-9-53-91.sslip.io/playground), [approvals page](https://34-9-53-91.sslip.io/approvals),
-[API reference](https://34-9-53-91.sslip.io/docs). The staff token for the approvals page is in the submission email.
+**Live URLs:** [playground](https://34-9-53-91.sslip.io/playground), [approvals page](https://34-9-53-91.sslip.io/approvals),
+[API reference](https://34-9-53-91.sslip.io/docs).
+The approval page requires a staff token which can be found in the submission email.
 
-In the playground you write to the agent as a customer and see its reply. It uses the live `/webhook`, so order changes
+In the playground you can interact with the agent as a customer and see its responses. It uses the live `/webhook` endpoint, so order changes
 and refund requests are saved. To send a sample event from the command line instead:
 
 ```sh
@@ -28,7 +29,7 @@ data does not settle a question, a person decides.
 | [Client message](docs/client-message.md) | [PDF](docs/pdf/client-message.pdf) |
 | [Postmortem](docs/postmortem.md) of the double refunds; `python scripts/incident.py` recalculates its figures | [PDF](docs/pdf/postmortem.pdf) |
 
-## Run it
+## Running it locally
 
 You need Docker.
 
