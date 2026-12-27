@@ -6,6 +6,9 @@ The endpoint `POST /webhook` takes one line of `events.jsonl` and returns the re
 [API reference](https://34-9-53-91.sslip.io/docs).
 The approval page requires a staff token which can be found in the submission email.
 
+The live site is hooked up to both real models, Claude and the Cerebras backup, and the credit comes out of my own pocket.
+Please test it properly, but go easy: no order can be refunded twice, and neither can my API bill.
+
 In the playground you can interact with the agent as a customer and see its responses. It uses the live `/webhook` endpoint, so order changes
 and refund requests are saved. To send a sample event from the command line instead:
 
