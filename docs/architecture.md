@@ -1,15 +1,15 @@
 # Growing to 200 brands and 1 million messages a day
 
-One million messages a day is about 12 a second. I plan for peaks of 120 a second, ten times the average (an assumption, to be replaced by real
-traffic). Each message takes 1 to 3 seconds, so about 250 are in progress at a peak. The volume is modest. The hard parts are keeping brands apart, keeping order, and never paying twice.
+One million messages a day is about 12 a second. I plan for peaks of 120 a second, ten times the average (an assumption, to be amended by real
+traffic data). Each message takes 1 to 3 seconds, so about 250 are in progress at a peak. The volume is modest. The hard parts are keeping brands apart, keeping order, and never paying twice.
 
 ![Messages are saved, queued, decided by workers and recorded in Postgres; refunds are paid by separate workers](architecture.svg)
 
-**The rule stays the same: the model reads, code decides.** Three things in today's version must change:
+The rule stays the same as the current implementation: **the model reads, code decides**, but three things must change:
 
-- The webhook holds the connection until the reply is ready. At scale it saves the message, answers at once, and the reply follows separately.
-- Everything runs on one server. We would use managed services on Google Cloud: Cloud Run, Pub/Sub and Cloud SQL (Postgres).
-- The brand list is in the code (`app/config.py`). It becomes a table, so adding a brand needs no release.
+- Currently, the webhook holds a connection until the reply is ready. At scale it saves the message, answers at once, and the reply follows separately.
+- Everything runs on one server. In production, we would use managed services on Google Cloud: Cloud Run, Pub/Sub and Cloud SQL (Postgres).
+- The brand list is hardcoded (`app/config.py`). It becomes a db table, with CRUD features on the interface.
 
 ## Data isolation
 
@@ -66,8 +66,7 @@ Each week people label a sample of real messages, with names and numbers removed
 
 ## The two choices I am least sure about
 
-**1. One shared database for most brands.** It is cheap and simple to run, but one bad change or one overload affects everyone. I would change my mind if several brands demand separation by
-contract, or if a restore takes longer than an hour. *Cheap test:* load a copy with 200 brands and a year of messages, then time a restore and run the isolation tests.
+**1. One shared database for most brands.** It is cheap and simple to run, but one bad change or one overload affects everyone. I would change my mind if a restore is taking too long or there are latency/cost related issues. *Cheap test:* load a copy with 200 brands and a year of messages, then time a restore and run the isolation tests.
 
 **2. One small model for every brand.** Our 81 cases are ones we wrote, for three shops. Other brands will have other products, dialects and spelling. I would change my mind if
 people disagree with the model on more than 2% of real messages. *Cheap test:* have people label 500 real messages from five new brands before launch, and try a larger model on the ones it gets wrong.
