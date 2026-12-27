@@ -36,7 +36,7 @@ Claude Haiku 5.5 fills in a small form for each message. It passed all 81 evalua
 | Item | Per month | Basis |
 |---|---|---|
 | Claude Haiku 5.5, 30 million messages | USD 8,400 | Measured: USD 0.000281 per message |
-| Backup model, for each full day of outage | USD 1,700 | Measured: USD 0.00174 per message |
+| Backup model, for each full day of outage | USD 1,800 | Measured: USD 0.00179 per message |
 | Database, workers, queue, logs | USD 3,000 to 7,000 | My estimate, not a quote. A 16-CPU database with a standby and 5 TB is about USD 3,300 at [list prices](https://cloud.google.com/sql/pricing) |
 | **Total** | **about USD 11,000 to 15,000** | About USD 0.0005 per message |
 
