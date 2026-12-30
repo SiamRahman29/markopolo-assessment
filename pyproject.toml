@@ -3,7 +3,7 @@ name = "support-agent"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "anthropic>=2,<3",
+  "anthropic>=2.25.0,<3",
   "fastapi>=0.115",
   "httpx2",
   "psycopg[binary,pool]>=3.2",
